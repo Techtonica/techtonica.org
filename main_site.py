@@ -247,6 +247,70 @@ def render_testimonials_page():
     return render_template("testimonials.html")
 
 
+@app.route("/app-form-details")
+def app_form_details():
+    return render_template("app/form-details.html")
+
+
+@app.route("/app-form")
+def app_form():
+    return render_template("app/form.html")
+
+
+@app.route("/app-additional")
+def app_additional():
+    return render_template("app/additional.html")
+
+
+@app.route("/app-household")
+def app_household():
+    return render_template("app/household.html")
+
+
+@app.route("/app-long-text")
+def app_long_text():
+    return render_template("app/long-text.html")
+
+
+@app.route("/app-questionnaire")
+def app_questionnaire():
+    return render_template("app/questionnaire.html")
+
+
+@app.route("/app-reference")
+def app_reference():
+    return render_template("app/reference.html")
+
+
+@app.route("/app-form-admin")
+def app_form_admin():
+    return render_template("app/form-admin.html")
+
+
+@app.route("/admin/dashboard")
+def render_admin_dashboard_page():
+    """
+    Renders the admin dashboard page from jinja2 template
+    """
+    return render_template("admin_dashboard.html")
+
+
+@app.route("/blog/")
+def render_blog_page():
+    """
+    Renders the blog page from jinja2 template
+    """
+    return render_template("blog.html")
+
+
+@app.route("/blog/meet-2026-h1-cohort/")
+def render_meet_2026_h1_cohort():
+    """
+    Renders the blog post page for 2026 H1 cohort from jinja2 template
+    """
+    return render_template("blog-posts/meet-2026-h1-cohort.html")
+
+
 def get_events():
     try:
         group_id = eventbrite.get_user()["id"]
