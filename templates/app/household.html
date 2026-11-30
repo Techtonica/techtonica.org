@@ -208,7 +208,6 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
 
     saveButton.addEventListener("click", async function (event) {
       event.preventDefault();
-      console.log("sending email:", localStorage.getItem("application_email"));
       try {
         await uploadFilesOnly(
           "/upload-household-files",
@@ -222,9 +221,7 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
               fieldName: "net-worth-docs",
             },
           ],
-          {
-            user_email: localStorage.getItem("application_email"),
-          },
+         
         );
 
         window.location.href = "/";
@@ -243,7 +240,6 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
 
     nextButton.addEventListener("click", async function (event) {
       event.preventDefault();
-      console.log("sending email:", localStorage.getItem("application_email"));
       try {
         await uploadFilesOnly(
           "/upload-household-files",
@@ -257,9 +253,6 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
               fieldName: "net-worth-docs",
             },
           ],
-          {
-            user_email: localStorage.getItem("application_email"),
-          },
         );
 
         window.location.href = "/app-questionnaire";
