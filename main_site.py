@@ -287,6 +287,7 @@ def app_form():
             }), 400
 
         session["user_email"] = email.strip().lower()
+        session.pop("applicant_authenticated", None)
 
         return jsonify({"success": True})
 
