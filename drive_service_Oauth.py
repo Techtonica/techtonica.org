@@ -1,6 +1,7 @@
 import os
 from io import BytesIO
 import json
+import hashlib
 
 from dotenv import load_dotenv
 from flask import redirect, request, session, url_for
@@ -307,6 +308,40 @@ def upload(credentials_dict, user_folder_id, file_to_upload, custom_name=None):
 
         buffer_memory = BytesIO()
         file_to_upload.save(buffer_memory)
+        file_content = buffer_memory.getvalue()
+        content_hash = hashlib.sha256(file_content).hexdigest()
+
+        upload_key = hashlib.sha256(
+            f"{final_filename}:{content_hash}".encode()
+        ).hexdigest()
+
+        # Check whether this exact file has already been uploaded.
+        query = (
+            f"'{user_folder_id}' in parents and "
+            f"appProperties has {{ key='upload_key' and value='{upload_key}' }} and "
+            "trashed = false"
+        )
+
+        existing_files = (
+            service.files()
+            .list(q=query, pageSize=1, fields="files(id,name)")
+            .execute()
+            .get("files", [])
+        )
+
+        if existing_files:
+            print(f"File already uploaded: {final_filename}")
+            return existing_files[0]["id"]
+
+        # Store the identifier with the file in Google Drive.
+        file_metadata = {
+            "name": final_filename,
+            "parents": [user_folder_id],
+            "appProperties": {
+                "upload_key": upload_key,
+            },
+        }
+
         buffer_memory.seek(0)
 
         media = MediaIoBaseUpload(

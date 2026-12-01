@@ -49,7 +49,7 @@ except Exception:
     print("Not able to authenticate to Eventbrite.")
 
 app = Flask(__name__)
-# sslify = SSLify(app)
+sslify = SSLify(app)
 
 # Connect to the drive
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret")
