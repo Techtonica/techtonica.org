@@ -17,9 +17,9 @@ Blog {% endblock title %} {% block content %}
 <div class="row row__center">
   <div class="column">
     <h2>
-      <a href="{{ url_for('render_meet_2026_h1_cohort') }}"
-        >Meet Our 2026 H1 Part-Time Cohort!</a
-      >
+      {% for slug, post in posts.items() %}
+        <a href="{{ url_for('render_blog_post', slug=slug) }}">{{ post.title }}</a>
+      {% endfor %}
     </h2>
     <p>
       We are excited about our 2026 H1 cohort, not only because we are always
