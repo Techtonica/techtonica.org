@@ -311,27 +311,48 @@ function clearValidation(field) {
 }
 
 // Final validation before navigation
-function validateAndSubmit(elementId, nextUrl) {
+async function validateAndSubmit(elementId, nextUrl, clear = false) {
   const form = document.getElementById(elementId);
   const fields = form.querySelectorAll("[required]");
   let isValid = true;
 
   fields.forEach((field) => {
     if (!validateFieldByType(field, field.dataset.validation || field.type)) {
-      markInvalid(field); // Highlight invalid fields
-      isValid = false; // Set flag to false if any field is invalid
+      markInvalid(field);
+      isValid = false;
     }
   });
 
-  if (isValid) {
-    if (!nextUrl) {
-      // Code is setup to clear localStorage on submit, not to submit the form
-      clearLocal(elementId);
-    } else {
-      window.location.href = nextUrl;
-    }
-  } else {
+  if (!isValid) {
     alert("Please complete all required fields.");
+    return;
+  }
+
+  if (elementId === "app-form-1") {
+    try {
+      const response = await fetch("/app-form", {
+        method: "POST",
+        body: new FormData(form)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Could not save your email.");
+      }
+
+      window.location.href = `/login?next=${encodeURIComponent(nextUrl)}`;
+    } catch (error) {
+      alert(error.message);
+    }
+
+    return;
+  }
+
+  if (!nextUrl || clear) {
+    clearLocal(elementId);
+  } else {
+    window.location.href = nextUrl;
   }
 }
 

@@ -284,7 +284,6 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
     const form = document.getElementById("app-form-7");
     const formData = new FormData(form);
 
-    formData.append("user_email", localStorage.getItem("application_email"));
 
     const response = await fetch("/submit-application", {
       method: "POST",
@@ -341,9 +340,7 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
               fieldName: "FCC-screenshot",
             },
           ],
-          {
-            user_email: localStorage.getItem("application_email"),
-          },
+         
         );
 
         await submitApplication();
