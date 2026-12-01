@@ -12,7 +12,7 @@ import pendulum
 import requests
 from dotenv import find_dotenv, load_dotenv
 from eventbrite import Eventbrite
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for, abort
 from flask_sslify import SSLify
 from pydantic import BaseModel
 from square.client import Client
@@ -295,20 +295,24 @@ def render_admin_dashboard_page():
     return render_template("admin_dashboard.html")
 
 
+BLOG_POSTS = {
+    "meet-2026-h1-cohort": {
+        "title": "Meet Our 2026 H1 Part-Time Cohort!",
+        "template": "blog-posts/meet-2026-h1-cohort.html",
+    },
+}
+
 @app.route("/blog/")
 def render_blog_page():
-    """
-    Renders the blog page from jinja2 template
-    """
-    return render_template("blog.html")
+    return render_template("blog.html", posts=BLOG_POSTS)
 
 
-@app.route("/blog/meet-2026-h1-cohort/")
-def render_meet_2026_h1_cohort():
-    """
-    Renders the blog post page for 2026 H1 cohort from jinja2 template
-    """
-    return render_template("blog-posts/meet-2026-h1-cohort.html")
+@app.route("/blog/<slug>/")
+def render_blog_post(slug):
+    post = BLOG_POSTS.get(slug)
+    if post is None:
+        abort(404)
+    return render_template(post["template"], post=post)
 
 
 def get_events():
