@@ -9,6 +9,8 @@ CREATE TABLE users (
         ON UPDATE CURRENT_TIMESTAMP,
 
     PRIMARY KEY (id),
-    UNIQUE KEY users_email_unique (email)
+    UNIQUE KEY users_email_unique (email),
+    CONSTRAINT users_role_check
+        CHECK (role IN ('admin', 'applicant'))
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
