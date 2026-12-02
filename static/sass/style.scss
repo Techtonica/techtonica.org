@@ -462,7 +462,8 @@
   justify-content: flex-end;
   width: 100%;
   height: 75vh;
-  background: url(../img/three-participants-at-laptops-min.jpg) $main-blue no-repeat top right fixed;
+  background: url(../img/three-participants-at-laptops-min.jpg) $main-blue
+    no-repeat top right fixed;
   background-size: cover;
 }
 
@@ -557,6 +558,14 @@
     margin-left: auto !important;
     margin-right: auto !important;
   }
+}
+
+.eighty-five-percent-width {
+  width: 85%;
+}
+
+.sixty-percent-width {
+  width: 60%;
 }
 
 .forty-percent-width {
@@ -912,7 +921,7 @@ p#original-template-source {
     align-items: flex-start;
   }
 
-  .nav-bar-inner>.nav-link--mobile {
+  .nav-bar-inner > .nav-link--mobile {
     border-bottom: 1px solid $light-gray;
   }
 
@@ -923,7 +932,8 @@ p#original-template-source {
   .main-header {
     display: block;
     position: relative;
-    background: url(../img/three-participants-at-laptops-min.jpg) $main-blue no-repeat top center;
+    background: url(../img/three-participants-at-laptops-min.jpg) $main-blue
+      no-repeat top center;
     @include prefix(background-size, contain, webkit moz o);
   }
 
@@ -1409,7 +1419,7 @@ p.press-release-bold {
   margin-bottom: 2em;
 }
 
-#info-wrapper>fieldset {
+#info-wrapper > fieldset {
   box-sizing: border-box;
   margin: 1em;
   padding: 1em;
@@ -1422,15 +1432,15 @@ legend {
   color: #007395cc;
 }
 
-#info-wrapper>fieldset>label {
+#info-wrapper > fieldset > label {
   margin-top: 1em;
   margin-bottom: 0.5em;
   color: #007395cc;
 }
 
-#info-wrapper>fieldset>input[type="text"],
-#info-wrapper>fieldset>input[type="email"],
-#info-wrapper>fieldset>textarea {
+#info-wrapper > fieldset > input[type="text"],
+#info-wrapper > fieldset > input[type="email"],
+#info-wrapper > fieldset > textarea {
   min-width: 90%;
   margin: auto auto 1em auto;
   padding: 0.25em;
@@ -1438,7 +1448,7 @@ legend {
   border-radius: 6px;
 }
 
-#info-wrapper>fieldset>textarea {
+#info-wrapper > fieldset > textarea {
   min-height: 6em;
 }
 
@@ -1459,8 +1469,8 @@ input[type="radio"] {
   background-color: $main-blue;
 }
 
-#payment-page>h1,
-#payment-page>p {
+#payment-page > h1,
+#payment-page > p {
   max-width: 65%;
   margin: auto;
   text-align: center;
@@ -1494,7 +1504,7 @@ input#code-of-conduct-checkbox {
   margin-right: 15px;
 }
 
-label[for="code-of-conduct-checkbox"]~a {
+label[for="code-of-conduct-checkbox"] ~ a {
   color: #007395cc;
   text-decoration: none;
 }
@@ -1534,7 +1544,7 @@ label[for="code-of-conduct-checkbox"]~a {
     min-width: none;
   }
 
-  #info-wrapper>fieldset {
+  #info-wrapper > fieldset {
     margin: 0px;
     width: 100%;
   }
@@ -1769,7 +1779,7 @@ textarea.invalid {
   margin-bottom: 2em;
 }
 
-.admin-box>label {
+.admin-box > label {
   display: flex;
   justify-content: space-between;
 }

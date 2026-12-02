@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Techtonica: Bridging the Tech Gap - Blog{% endblock title %}
+
+{% block content %}
+<div class="row row__center blue-background">
+  <div class="column">
+    <h1>Techtonica Blog</h1>
+    <h3>#BridgeTheGap</h3>
+  </div>
+  <div class="column">
+    <img
+      src="{{ url_for('static', filename='img/sf-bridge-logo-without-background.png') }}"
+      alt="Designed image of the San Francisco bridge."
+      class="eighty-five-percent-width"
+    />
+  </div>
+</div>
+
+{% for slug, post in posts.items() %}
+<div class="row row__center">
+  <div class="column">
+    <h2>
+      <a href="{{ url_for('render_blog_post', slug=slug) }}">{{ post.title }}</a>
+    </h2>
+    {% if post.image %}
+    <img
+      src="{{ url_for('static', filename=post.image) }}"
+      alt="{{ post.image_alt or post.title }}"
+      class="forty-percent-width"
+    />
+    {% endif %}
+  </div>
+  <div class="column">
+
+    <p>{{ post.excerpt }}</p>
+    <a href="{{ url_for('render_blog_post', slug=slug) }}">Read more</a>
+  </div>
+</div>
+{% endfor %}
+{% endblock content %}
