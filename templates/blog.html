@@ -1,5 +1,7 @@
-{% extends "base.html" %} {% block title %} Techtonica: Bridging the Tech Gap -
-Blog {% endblock title %} {% block content %}
+{% extends "base.html" %}
+{% block title %}Techtonica: Bridging the Tech Gap - Blog{% endblock title %}
+
+{% block content %}
 <div class="row row__center blue-background">
   <div class="column">
     <h1>Techtonica Blog</h1>
@@ -14,24 +16,25 @@ Blog {% endblock title %} {% block content %}
   </div>
 </div>
 
+{% for slug, post in posts.items() %}
 <div class="row row__center">
   <div class="column">
     <h2>
-      {% for slug, post in posts.items() %}
-        <a href="{{ url_for('render_blog_post', slug=slug) }}">{{ post.title }}</a>
-      {% endfor %}
+      <a href="{{ url_for('render_blog_post', slug=slug) }}">{{ post.title }}</a>
     </h2>
-    <p>
-      We are excited about our 2026 H1 cohort, not only because we are always
-      happy to walk this journey with our participants but...
-    </p>
-  </div>
-  <div class="column">
+    {% if post.image %}
     <img
-      src="{{ url_for('static', filename='img/2026-H1-Cohort-Introduction.png') }}"
-      alt="Two people with a Laptop."
+      src="{{ url_for('static', filename=post.image) }}"
+      alt="{{ post.image_alt or post.title }}"
       class="forty-percent-width"
     />
+    {% endif %}
+  </div>
+  <div class="column">
+
+    <p>{{ post.excerpt }}</p>
+    <a href="{{ url_for('render_blog_post', slug=slug) }}">Read more</a>
   </div>
 </div>
+{% endfor %}
 {% endblock content %}
