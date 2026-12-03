@@ -1,6 +1,5 @@
 {% import "forms/macros/form_macros.html" as f %}
 <div>
-  <!-- This TODO comment was imported from templates/job-form.html -->
   <!-- <div id="ach-wrapper">
     <label for="ach-account-holder-name">Full Name</label>
     <input
@@ -17,12 +16,13 @@
     <div class="border">
         <span>OR</span>
     </div>
+  </div>
 -->
   <h3>Payment Info</h3>
   <div id="card-container"></div>
-<div class="checkbox-container">
-  {{ f.payment_coc_checkbox(url_for('render_conduct_page')) }}
-</div>
+  <div class="checkbox-container">
+    {{ f.payment_coc_checkbox(url_for('render_conduct_page')) }}
+  </div>
   <button id="card-button" type="button" class="orange-button">
     Pay with Card
   </button>

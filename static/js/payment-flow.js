@@ -33,11 +33,11 @@ window.showSuccessPage = function (jobTitle, company) {
   successContent.innerHTML = `
     <div class="success-icon">✓</div>
     <h2>Payment Successful!</h2>
-    <p>Thank you for submitting your job posting for "${jobTitle}" at "${company}".</p>
-    <p>If approved, your job will be shared with our graduates who have 0-7 years of experience.</p>
-    <p>If you have any questions, please contact us at <a class="black-text" href="mailto:info@techtonica.org">info@techtonica.org</a>.</p>
-    <button id="post-another-job" class="orange-button">
-      <h2>Post Another Job</h2>
+    <p>Thank you for submitting this opportunity for "${jobTitle}" at "${company}".</p>
+    <p>If approved, your job will be shared with our graduates.</p>
+    <p>If you have any questions, please contact us at <a class="post-another-opportunity" href="mailto:info@techtonica.org">info@techtonica.org</a>.</p>
+    <button id="post-another-opportunity" class="orange-button">
+      <h2>Post Another Opportunity</h2>
     </button>
   `;
 
@@ -45,9 +45,9 @@ window.showSuccessPage = function (jobTitle, company) {
   formContainer.innerHTML = "";
   formContainer.appendChild(successContent);
 
-  // Add event listener to "Post Another Job" button
+  // Add event listener to "Post Another Opportunity" button
   document
-    .getElementById("post-another-job")
+    .getElementById("post-another-opportunity")
     .addEventListener("click", function () {
       // Reload the page to start fresh
       window.location.reload();
@@ -193,8 +193,8 @@ window.validateForm = async function () {
     firstname: "First Name",
     lastname: "Last Name",
     email: "Email",
-    jobtitle: "Job Title",
-    company: "Company",
+    jobtitle: "Opportunity Title",
+    company: "Company/Organization",
     type: "Type",
     educationreq: "Education Requirement",
     location: "Location",

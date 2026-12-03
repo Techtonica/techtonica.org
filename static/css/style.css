@@ -1750,7 +1750,7 @@ p.press-release-bold {
   font-weight: bold;
 }
 
-#payment-page p a.black-text {
+#payment-page p a.post-another-opportunity {
   color: #000000 !important;
 }
 
@@ -2077,7 +2077,7 @@ button.disabled {
   margin-top: 30px;
 }
 
-#post-another-job.orange-button h2 {
+#post-another-opportunity.orange-button h2 {
   color: white;
 }
 

@@ -2,18 +2,15 @@
 <fieldset>
   <legend>Opportunity Details</legend>
   {{ f.input_field( 'jobtitle', 'Opportunity Title', id="jobtitle", type="text",
-  required=True, pattern='^[A-Za-z\-\' ]{2,}$', title='Please enter a valid
-  job title.' ) }}
+  required=True ) }}
   {{ f.input_field( 'company', 'Company/Organization', id="company", type="text",
-  required=True, pattern='^[A-Za-z\-\' ]{2,}$', title='Please enter a valid
-  company name.' ) }}
+  required=True ) }}
   {{ f.input_field( 'type', 'Type (optional)', id="type", type="text",
   required=False ) }}
   {{ f.input_field( 'educationreq', 'Education Requirement (optional)',
   id="educationreq", type="text", required=False ) }}
   {{ f.input_field( 'location', 'Location', id="location", type="text",
-  required=True, pattern='^[A-Za-z\-\' ]{2,}$', title='Please enter a valid
-  location.' ) }}
+  required=True ) }}
   <div id="radio-wrapper">
     <p>Can you make a referral/connection?</p>
     <label for="ref-yes">Yes</label>
@@ -24,7 +21,7 @@
   {{ f.input_field( 'salaryrange', 'Salary Range (optional)',
   id="salaryrange", type="text", required=False ) }}
   {{ f.input_field( 'description', 'Description (optional)',
-  id="description", type="textarea", required=False, value="Submit your Opportunity for $100 to be shared with our 100+ full-stack software engineer graduates.") }}
+  id="description", type="textarea", required=False, placeholder="Submit your opportunity for $100 to be shared with our 100+ full-stack software engineer graduates.") }}
   {{ f.input_field( 'applicationlink', 'Link to Apply (optional)', id="applicationlink", type="textarea",
   required=False ) }}
   <!-- TO-DO: File upload input for screenshots -->

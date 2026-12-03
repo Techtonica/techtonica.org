@@ -23,7 +23,7 @@
       type="{{ type }}"
       id="{{ field_id }}"
       name="{{ name }}"
-      value="{{ value if value is not none else '' }}"
+      {% if value is not none %}value="{{ value }}"{% endif %}
       {% if required %}required{% endif %}
       {{ kwargs|xmlattr }}
     />
