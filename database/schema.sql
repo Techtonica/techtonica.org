@@ -15,6 +15,26 @@ CREATE TABLE users (
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE cohorts (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    start_date DATE NULL,
+    end_date DATE NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY cohorts_name_unique (name),
+    CONSTRAINT cohorts_date_range_check
+        CHECK (
+            start_date IS NULL
+            OR end_date IS NULL
+            OR end_date >= start_date
+        )
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE applications (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     applicant_id BIGINT UNSIGNED NOT NULL,
