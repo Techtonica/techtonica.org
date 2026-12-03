@@ -393,6 +393,7 @@ p {
 
 .testimonial-row {
   padding: 0 !important;
+  width: 100%;
 }
 
 .testimonial-text a {
@@ -401,7 +402,7 @@ p {
 
 @media (min-width: 800px) and (max-width: 1060px) {
   .testimonial-post {
-    --size: clamp(260px, 37vw, 400px);
+    --size: clamp(260px, 35vw, 400px);
   }
   .testimonial-post .post-content {
     width: 86%;
@@ -528,7 +529,11 @@ p {
 }
 
 .mc-closeModal {
-  text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000;
 }
 
 .main-content {
@@ -548,7 +553,8 @@ p {
   justify-content: flex-end;
   width: 100%;
   height: 75vh;
-  background: url(../img/three-participants-at-laptops-min.jpg) #0093b5 no-repeat top right fixed;
+  background: url(../img/three-participants-at-laptops-min.jpg) #0093b5
+    no-repeat top right fixed;
   background-size: cover;
 }
 
@@ -1065,7 +1071,8 @@ p#original-template-source {
     position: relative;
     /*create the upper and lower lines as pseudo-elements of the middle line*/
   }
-  .lines:before, .lines:after {
+  .lines:before,
+  .lines:after {
     display: inline-block;
     width: 3rem;
     height: 0.4285714286rem;
@@ -1097,7 +1104,8 @@ p#original-template-source {
     background: transparent;
     /*overlay the lines by setting both their top values to 0*/
   }
-  .lines-button.x.close .lines:before, .lines-button.x.close .lines:after {
+  .lines-button.x.close .lines:before,
+  .lines-button.x.close .lines:after {
     transform-origin: 50% 50%;
     top: 0;
     width: 2.5em;
@@ -1479,8 +1487,8 @@ legend {
   color: rgba(0, 115, 149, 0.8);
 }
 
-#info-wrapper > fieldset > input[type=text],
-#info-wrapper > fieldset > input[type=email],
+#info-wrapper > fieldset > input[type="text"],
+#info-wrapper > fieldset > input[type="email"],
 #info-wrapper > fieldset > textarea {
   min-width: 90%;
   margin: auto auto 1em auto;
@@ -1493,7 +1501,7 @@ legend {
   min-height: 6em;
 }
 
-input[type=radio] {
+input[type="radio"] {
   width: 50px;
 }
 
@@ -1543,7 +1551,7 @@ input#code-of-conduct-checkbox {
   margin-right: 15px;
 }
 
-label[for=code-of-conduct-checkbox] ~ a {
+label[for="code-of-conduct-checkbox"] ~ a {
   color: rgba(0, 115, 149, 0.8);
   text-decoration: none;
 }
