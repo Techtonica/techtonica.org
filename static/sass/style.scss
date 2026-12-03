@@ -1289,6 +1289,10 @@ p.press-release-bold {
   font-weight: bold;
 }
 
+#payment-page p a.black-text {
+  color: #000000 !important;
+}
+
 #payment-page p a:hover {
   color: #16c1f3 !important;
   text-decoration: underline;
@@ -1467,6 +1471,10 @@ input[type="radio"] {
   margin-bottom: 2rem;
 }
 
+#payment-page > h1 {
+  font-size: clamp(2rem, 5vw + 1rem, 4em);
+}
+
 #consulting-list {
   list-style-position: inside;
   border-style: solid;
@@ -1619,7 +1627,7 @@ button.disabled {
   margin-top: 30px;
 }
 
-#post-another-job.orange-button h2 {
+#post-another-opportunity.orange-button h2 {
   color: white;
 }
 
