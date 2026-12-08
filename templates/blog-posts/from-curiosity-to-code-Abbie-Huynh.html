@@ -3,8 +3,7 @@
 {% endblock title %} {% block content %}
 <div class="row row__center blue-background">
   <div class="column">
-    <h1>Techtonica Blog</h1>
-    <h3>#BridgeTheGap</h3>
+    <h1>BridgeTheTechGap Blog</h1>
   </div>
   <div class="column">
     <img
@@ -15,21 +14,23 @@
   </div>
 </div>
 
-<div class="row row__center">
-  <div>
-    <h2 class="main-header__header blue-h1">
-      From Curiosity to Code: Abbie Huynh’s Journey Through Techtonica to Sony Interactive Entertainment’s 
-      Apprentice Pathway Program
+<article class="blog-post">
+  <header class="blog-post__header">
+    <h2 class="main-header__header blue-h1 blog-post__title">
+      From Curiosity to Code: Abbie Huynh’s Journey Through Techtonica to Sony
+      Interactive Entertainment’s Apprentice Pathway Program
     </h2>
-  </div>
-  <div class="row row__center">
+    <p class="blog-post__meta">Published December 1, 2026</p>
+  </header>
+
+  <figure class="blog-post__hero">
     <img
       src="{{ url_for('static', filename='img/abbie-huynh-from-curiosity-to-code.webp') }}"
       alt="Abbie Huynh smiling in front of a computer screen."
-      class="sixty-percent-width"
     />
-  </div>
-  <div class="row row__center blog-content">
+  </figure>
+
+  <div class="blog-post__body blog-content">
     <p>
         When Abbie Huynh graduated with a double major in Biology and Psychology, she was set on her path to 
         become a pharmacist. But for a long time, she felt something was missing.
@@ -137,5 +138,6 @@
         And she’s just getting started.
     </p>
   </div>
-</div>
+</article>
 {% endblock content %}
+

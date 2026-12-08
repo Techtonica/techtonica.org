@@ -1,9 +1,8 @@
 {% extends "base.html" %} {% block title %} Meet Our 2026 H1 Part-Time Cohort!
 {% endblock title %} {% block content %}
-<div class="row row__center blue-background">
+<div class="row row__center blue-background blog-row">
   <div class="column">
-    <h1>Techtonica Blog</h1>
-    <h3>#BridgeTheGap</h3>
+    <h1>BridgeTheTechGap Blog</h1>
   </div>
   <div class="column">
     <img
@@ -14,20 +13,22 @@
   </div>
 </div>
 
-<div class="row row__center">
-  <div>
-    <h2 class="main-header__header blue-h1">
+<article class="blog-post">
+  <header class="blog-post__header">
+    <h2 class="main-header__header blue-h1 blog-post__title">
       Meet Our 2026 H1 Part-Time Cohort!
     </h2>
-  </div>
-  <div class="row row__center">
+    <p class="blog-post__meta">Published June 30, 2026</p>
+  </header>
+
+  <figure class="blog-post__hero">
     <img
       src="{{ url_for('static', filename='img/2026-H1-Cohort-Introduction.png') }}"
       alt="Two people with a Laptop."
-      class="sixty-percent-width"
     />
-  </div>
-  <div class="row row__center">
+  </figure>
+
+  <div class="blog-post__body blog-content">
     <p>
       We are excited about our 2026 H1 cohort, not only because we are always
       happy to walk this journey with our participants but because of the
@@ -470,5 +471,5 @@
       through the process on their own and lack proper guidance.
     </p>
   </div>
-</div>
+</article>
 {% endblock content %}
