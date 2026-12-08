@@ -424,7 +424,7 @@ dependencies. _If there are dependencies only needed for local development, thes
 
 Some Python dependencies, such as `cryptography`, use Rust during their build process. This error occurs when your local Cargo version is too old to recognize the lock file format. Cargo.lock version 4 requires Cargo 1.83 or newer.
 
-If you encounter the following error:
+**Error Messsage**
 
 ```text
 error: failed to parse lock file at: .../cryptography.../Cargo.lock
@@ -434,11 +434,8 @@ lock file version `4` was found, but this version of Cargo
 does not understand this lock file, perhaps Cargo needs to be updated?
 ```
 
-**Cause**
-
-Some Python dependencies, such as `cryptography`, use Rust during their build process. This error occurs when your local Cargo version is too old to recognize the lock file format. Cargo.lock version 4 requires Cargo 1.83 or newer.
-
 **Solution**
+
 
 1. Check your installed Cargo version:
 
