@@ -214,7 +214,6 @@ traitlets==5.14.3
     #   matplotlib-inline
 typing-extensions==4.12.2
     # via
-<<<<<<< HEAD
     #   -c requirements.txt
     #   alembic
     #   fastapi

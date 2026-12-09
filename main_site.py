@@ -57,6 +57,11 @@ app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret")
 register_drive_routes(app)
 
 
+# Connect to the drive
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret")
+register_drive_routes(app)
+
+
 # Connect to Database
 engine = get_db_connection()
 
@@ -661,6 +666,104 @@ def submit_application():
         "moved_count": len(moved_files),
     })
 
+
+
+@app.route("/upload-household-files", methods=["POST"])
+def upload_household_files():
+    credentials = session["credentials"]
+    user_email = request.form.get("user_email")
+
+    folder_id = get_or_create_user_folder(
+        credentials, user_email, GOOGLE_DRIVE_FOLDER_TEMP_ID
+    )
+
+    income_files = request.files.getlist("income-verification-docs")
+    networth_files = request.files.getlist("net-worth-docs")
+
+    for idx, file in enumerate(income_files):
+        if file and file.filename:
+            upload(
+                credentials,
+                folder_id,
+                file,
+                f"Income_{user_email}_{idx}_{file.filename}",
+            )
+
+    for idx, file in enumerate(networth_files):
+        if file and file.filename:
+            upload(
+                credentials,
+                folder_id,
+                file,
+                f"NetWorth_{user_email}_{idx}_{file.filename}",
+            )
+
+    return jsonify({"success": True})
+
+
+@app.route("/upload-additional-files", methods=["POST"])
+def upload_additional_files():
+    if "credentials" not in session:
+        return (
+            jsonify(
+                {"success": False, "error": "Missing Google Drive credentials"}
+            ),
+            401,
+        )
+
+    credentials = session["credentials"]
+    user_email = request.form.get("user_email")
+
+    if not user_email:
+        return (
+            jsonify({"success": False, "error": "User email not found"}),
+            400,
+        )
+
+    folder_id = get_or_create_user_folder(
+        credentials, user_email, GOOGLE_DRIVE_FOLDER_TEMP_ID
+    )
+
+    typing_file = request.files.get("typing-test-screenshot")
+    fcc_file = request.files.get("FCC-screenshot")
+
+    if typing_file and typing_file.filename:
+        typing_new_name = f"TypingTest_{user_email}_{typing_file.filename}"
+        upload(credentials, folder_id, typing_file, typing_new_name)
+
+    if fcc_file and fcc_file.filename:
+        fcc_new_name = f"FCC_{user_email}_{fcc_file.filename}"
+        upload(credentials, folder_id, fcc_file, fcc_new_name)
+
+    return jsonify({"success": True})
+
+
+@app.route("/submit-application", methods=["POST"])
+def submit_application():
+    if "credentials" not in session:
+        return (
+            jsonify(
+                {"success": False, "error": "Missing Google Drive credentials"}
+            ),
+            401,
+        )
+    credentials = session["credentials"]
+    user_email = request.form.get("user_email")
+
+    if not user_email:
+        return (
+            jsonify({"success": False, "error": "User email not found"}),
+            400,
+        )
+
+    moved_files = move_user_files_to_permanent(credentials, user_email)
+
+    return jsonify(
+        {
+            "success": True,
+            "moved_count": len(moved_files),
+        }
+    )
 
 
 if __name__ == "__main__":
