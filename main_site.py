@@ -170,12 +170,12 @@ def render_openings_page():
 #     """
 #     return render_template("tapm.html")
 
-# @app.route("/openings/ta/")
-# def render_ta_page():
-#     """
-#     Renders the TA page from jinja2 template
-#     """
-#     return render_template("ta.html")
+@app.route("/openings/ta/")
+def render_ta_page():
+    """
+    Renders the TA page from jinja2 template
+    """
+    return render_template("ta.html")
 
 
 # @app.route("/openings/partnershipsmanager/")
@@ -665,4 +665,4 @@ def submit_application():
 
 if __name__ == "__main__":
     app.debug = False
-    app.run(host='127.0.0.1', port=9999)
+    # app.run(host='0.0.0.0', port=9999)
