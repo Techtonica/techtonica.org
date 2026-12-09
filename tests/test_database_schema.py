@@ -77,6 +77,24 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         )
         return result.lastrowid
 
+    def create_note(
+        self, application_id, author_user_id, note_type="admin_note"
+    ):
+        result = self.connection.execute(
+            text(
+                "INSERT INTO application_notes "
+                "(application_id, author_user_id, note_type, note_text) "
+                "VALUES (:application_id, :author_user_id, :note_type, "
+                "'Test note')"
+            ),
+            {
+                "application_id": application_id,
+                "author_user_id": author_user_id,
+                "note_type": note_type,
+            },
+        )
+        return result.lastrowid
+
     def assert_constraint_error(self, statement, params, errno, name):
         with self.assertRaises(DatabaseError) as context:
             self.connection.execute(text(statement), params)
@@ -193,29 +211,36 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             "applications_applicant_cohort_unique",
         )
 
-    def test_applications_validate_statuses_and_defaults(self):
+    def test_applications_validate_statuses_stages_and_defaults(self):
         user_id, cohort_id = self.create_user(), self.create_cohort()
         application_id = self.create_application(user_id, cohort_id)
         row = self.connection.execute(
             text(
-                "SELECT decision_status, pending_action, current_stage, "
-                "submitted_at FROM applications WHERE id = :id"
+                "SELECT application_status, pending_action, current_stage, "
+                "submitted_at, eligibility_score "
+                "FROM applications WHERE id = :id"
             ),
             {"id": application_id},
         ).one()
         self.assertEqual(
-            (row.decision_status, row.pending_action, row.current_stage),
-            ("pending", None, "draft"),
+            (
+                row.application_status,
+                row.pending_action,
+                row.current_stage,
+                row.submitted_at,
+                row.eligibility_score,
+            ),
+            ("Pending", None, None, None, None),
         )
-        self.assertIsNone(row.submitted_at)
 
         invalid_values = (
             (
-                "decision_status",
-                "unknown",
-                "applications_decision_status_check",
+                "application_status",
+                "Unknown",
+                "applications_status_check",
             ),
             ("pending_action", "unknown", "applications_pending_action_check"),
+            ("current_stage", "unknown", "applications_stage_check"),
         )
         for index, (column, value, constraint) in enumerate(invalid_values):
             test_user = self.create_user(email=f"invalid-{index}@example.test")
@@ -233,6 +258,187 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 constraint,
             )
 
+        for index, status in enumerate(
+            (
+                "Pending",
+                "Manual Review Needed",
+                "Eligible",
+                "Ineligible",
+                "Approved",
+                "Prescreen Rejected",
+                "Rejected",
+            )
+        ):
+            test_user = self.create_user(email=f"status-{index}@example.test")
+            test_cohort = self.create_cohort(f"Status {index}")
+            self.connection.execute(
+                text(
+                    "INSERT INTO applications "
+                    "(applicant_id, cohort_id, application_status) "
+                    "VALUES (:user_id, :cohort_id, :status)"
+                ),
+                {
+                    "user_id": test_user,
+                    "cohort_id": test_cohort,
+                    "status": status,
+                },
+            )
+
+        stages = (
+            "Application Form Submitted",
+            "Initial Screening Passed",
+            "Application Workshop",
+            "Pair Programming with Staff",
+            "Take-Home Code Challenge",
+            "Staff Interview",
+            "Board Interview",
+            "Reference Submitted",
+            "Financial Conversation",
+        )
+        for index, stage in enumerate(stages):
+            test_user = self.create_user(email=f"stage-{index}@example.test")
+            test_cohort = self.create_cohort(f"Stage {index}")
+            stage_application = self.create_application(test_user, test_cohort)
+            self.connection.execute(
+                text(
+                    "UPDATE applications SET current_stage = :stage "
+                    "WHERE id = :id"
+                ),
+                {"stage": stage, "id": stage_application},
+            )
+
+        self.connection.execute(
+            text(
+                "UPDATE applications SET current_stage = "
+                "'Application Form Submitted' WHERE id = :id"
+            ),
+            {"id": application_id},
+        )
+
+    def test_applications_store_nullable_eligibility_fields(self):
+        user_id, cohort_id = self.create_user(), self.create_cohort()
+        application_id = self.create_application(user_id, cohort_id)
+        self.connection.execute(
+            text(
+                "UPDATE applications SET wpm_score = 55, "
+                "eligibility_score = 90, "
+                "wpm_accuracy = 85.00, two_references = TRUE, "
+                "freecodecamp_complete = TRUE, gender = 'Non-binary', "
+                "is_cis_male = FALSE, "
+                "computer_literate = TRUE, recent_bootcamp = FALSE, "
+                "stable_housing = TRUE WHERE id = :id"
+            ),
+            {"id": application_id},
+        )
+        row = self.connection.execute(
+            text(
+                "SELECT eligibility_score, wpm_score, wpm_accuracy, "
+                "two_references, freecodecamp_complete, "
+                "gender, is_cis_male, "
+                "computer_literate, "
+                "recent_bootcamp, stable_housing "
+                "FROM applications WHERE id = :id"
+            ),
+            {"id": application_id},
+        ).one()
+        self.assertEqual(
+            tuple(row),
+            (
+                90,
+                55,
+                85.00,
+                1,
+                1,
+                "Non-binary",
+                0,
+                1,
+                0,
+                1,
+            ),
+        )
+        self.assert_constraint_error(
+            "UPDATE applications SET wpm_accuracy = 101 WHERE id = :id",
+            {"id": application_id},
+            3819,
+            "applications_wpm_accuracy_check",
+        )
+
+    def test_application_notes_record_admin_and_timestamp(self):
+        admin_id = self.create_user(
+            role="admin", email="notes-admin@example.test"
+        )
+        applicant_id = self.create_user(email="applicant@example.test")
+        cohort_id = self.create_cohort()
+        application_id = self.create_application(applicant_id, cohort_id)
+        note_id = self.create_note(
+            application_id, admin_id, "freecodecamp_confirmation"
+        )
+        row = self.connection.execute(
+            text(
+                "SELECT application_id, author_user_id, note_type, "
+                "note_text, created_at FROM application_notes WHERE id = :id"
+            ),
+            {"id": note_id},
+        ).one()
+        self.assertEqual(
+            (row.application_id, row.author_user_id, row.note_type),
+            (application_id, admin_id, "freecodecamp_confirmation"),
+        )
+        self.assertEqual(row.note_text, "Test note")
+        self.assertIsNotNone(row.created_at)
+        self.assert_constraint_error(
+            "INSERT INTO application_notes "
+            "(application_id, author_user_id, note_type, note_text) "
+            "VALUES (:application_id, :author_id, 'unknown', 'Test')",
+            {"application_id": application_id, "author_id": admin_id},
+            3819,
+            "application_notes_type_check",
+        )
+        self.assert_constraint_error(
+            "INSERT INTO application_notes "
+            "(application_id, author_user_id, note_type, note_text) "
+            "VALUES (999999, :author_id, 'admin_note', 'Test')",
+            {"author_id": admin_id},
+            1452,
+            "application_notes_application_foreign",
+        )
+
+    def test_application_status_history_records_actor_and_transition(self):
+        admin_id = self.create_user(
+            role="admin", email="history-admin@example.test"
+        )
+        applicant_id = self.create_user(email="applicant@example.test")
+        cohort_id = self.create_cohort()
+        application_id = self.create_application(applicant_id, cohort_id)
+        result = self.connection.execute(
+            text(
+                "INSERT INTO application_status_history "
+                "(application_id, old_status, new_status, changed_by_user_id) "
+                "VALUES (:application_id, 'Pending', 'Approved', :admin_id)"
+            ),
+            {"application_id": application_id, "admin_id": admin_id},
+        )
+        row = self.connection.execute(
+            text(
+                "SELECT old_status, new_status, changed_by_user_id, "
+                "changed_at FROM application_status_history WHERE id = :id"
+            ),
+            {"id": result.lastrowid},
+        ).one()
+        self.assertEqual(
+            (row.old_status, row.new_status, row.changed_by_user_id),
+            ("Pending", "Approved", admin_id),
+        )
+        self.assertIsNotNone(row.changed_at)
+        self.assert_constraint_error(
+            "INSERT INTO application_status_history "
+            "(application_id, new_status, changed_by_user_id) "
+            "VALUES (:application_id, 'unknown', :admin_id)",
+            {"application_id": application_id, "admin_id": admin_id},
+            3819,
+            "application_status_history_new_check",
+        )
+
     def test_timestamps_are_populated_and_updated(self):
         user_id = self.create_user()
         cohort_id = self.create_cohort()
@@ -242,7 +448,11 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         for table, row_id, update in (
             ("users", user_id, "role = 'admin'"),
             ("cohorts", cohort_id, "name = 'Updated Cohort'"),
-            ("applications", application_id, "decision_status = 'accepted'"),
+            (
+                "applications",
+                application_id,
+                "application_status = 'Approved'",
+            ),
         ):
             with self.subTest(table=table):
                 created_before = self.connection.execute(

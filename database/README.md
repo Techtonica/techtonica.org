@@ -1,48 +1,66 @@
 # Database
 
-The initial MySQL schema for Issue #977 is in [`schema.sql`](schema.sql).
-It creates three InnoDB tables using `utf8mb4`:
+The MySQL schema for Issue #977 is in [`schema.sql`](schema.sql). It defines
+five InnoDB tables using `utf8mb4`:
 
-- `users` stores administrators and applicants. Email addresses are unique;
-  roles are limited to `admin` and `applicant`.
-- `cohorts` stores cohort names and optional start/end dates. Names are unique,
-  and when both dates are set, the end date cannot precede the start date.
-- `applications` references one user and one cohort. A user can apply to
-  multiple cohorts, but the `(applicant_id, cohort_id)` pair is unique.
+- `users` stores applicants and admins. Email is unique; roles are `admin` or
+  `applicant`.
+- `cohorts` stores unique cohort names and optional start/end dates. If both
+  dates are set, the end date cannot be earlier than the start date.
+- `applications` associates one applicant with one cohort. The
+  `(applicant_id, cohort_id)` pair is unique, so an applicant can apply to
+  multiple cohorts but only once to each cohort.
+- `application_notes` stores multiple admin-authored notes per application,
+  including notes about edits, messages, and FreeCodeCamp confirmation.
+- `application_status_history` stores status changes only, including the
+  previous and new status, the admin who made the change, and its timestamp.
+  It does not store workflow-stage history.
 
-Applications default to the `pending` decision status and `draft` current
-stage. Decision statuses are `pending`, `accepted`, and `rejected`; pending
-actions may be `admin`, `applicant`, or `NULL`. `submitted_at`, cohort dates,
-and pending actions may be `NULL`. The current-stage value is not restricted
-to a fixed list by the schema. All tables populate `created_at` and update
-`updated_at` automatically.
+## Application data
 
-The schema enforces foreign keys and these data constraints. It does not
-enforce that an application belongs to a user with the applicant role; that
-authorization rule belongs in application logic.
+`applications.application_status` accepts the Issue #392 reporting terms
+`Pending`, `Manual Review Needed`, `Approved`, `Prescreen Rejected`, and
+`Rejected`, as well as the sample dashboard labels `Eligible` and `Ineligible`.
+The seed uses the sample labels exactly. Pending action is either `admin`,
+`applicant`, or `NULL`.
+
+`applications.current_stage` stores the application's current workflow
+position, not a record of all milestones reached. Allowed values are
+`Application Form Submitted`, `Initial Screening Passed`,
+`Application Workshop`, `Pair Programming with Staff`,
+`Take-Home Code Challenge`, `Staff Interview`, `Board Interview`,
+`Reference Submitted`, and `Financial Conversation`. Dashboard stage counts
+are derived by grouping applications by this column. A `NULL` stage and
+`submitted_at` allow an unsubmitted application.
+
+Applicant name and email come from `users`. Eligibility inputs stored on
+`applications` include the supplied `eligibility_score`, plus WPM score and
+accuracy, two-reference completion, FreeCodeCamp completion, gender and
+whether the applicant is cis-male, computer literacy, recent bootcamp
+attendance, and stable housing. Eligibility scores are stored as provided;
+the database does not calculate them. Dashboard totals, status counts, rates,
+stage counts, and search/filter results are derived from the stored rows;
+they are not separate persisted statistics.
+
+Foreign keys, unique constraints, and CHECK constraints enforce the
+relationships and allowed values. The schema does not enforce that only an
+admin can author notes or change status; that permission is enforced by
+application logic.
 
 ## Initialize a local database
 
-Use MySQL 8.0.16 or later so the `CHECK` constraints are enforced. From the
+Use MySQL 8.0.16 or later so CHECK constraints are enforced. From the
 repository root, create a local development database and apply the schema:
 
 ```sh
 mysql -e "CREATE DATABASE techtonica_dev CHARACTER SET utf8mb4;"
 mysql techtonica_dev < database/schema.sql
-```
-
-To insert representative dummy data into a local development database:
-
-```sh
 mysql techtonica_dev < database/seed.sql
 ```
 
-The seed inserts the five example applicants, their submission dates, and a
-demo cohort. Application records use the schema's default decision status and
-stage. Dashboard eligibility scores, details, notes, filters, and search
-settings are not represented in the current schema and are not seeded. The
-seed is safe to run repeatedly. Do not load it into a shared or production
-database.
+The seed contains representative dummy users, applications, current stages,
+statuses, eligibility inputs, notes, and initial status-history entries. Do
+not load it into a shared or production database.
 
 ## Run the integration tests
 
@@ -54,13 +72,13 @@ mysql -e "CREATE DATABASE techtonica_schema_test CHARACTER SET utf8mb4;"
 mysql techtonica_schema_test < database/schema.sql
 ```
 
-Set `MYSQL_TEST_URL` to its SQLAlchemy MySQL Connector URL on `localhost`,
-`127.0.0.1`, or `::1`, then run from the repository root:
+Set `MYSQL_TEST_URL` to a SQLAlchemy MySQL Connector URL for that database
+using `localhost`, `127.0.0.1`, or `::1`, then run from the repository root:
 
 ```sh
 python -m unittest discover -s tests -p 'test_database_schema.py' -v
 ```
 
-The tests require MySQL and the existing schema; they do not create or drop
-tables. Each test runs in a transaction and rolls back its data. They do not
-need seed data and will refuse non-local database URLs.
+The tests require MySQL and an initialized schema; they do not create or drop
+tables. Each test uses a transaction and rolls it back. Seed data is not
+required, and the tests reject non-local database URLs.

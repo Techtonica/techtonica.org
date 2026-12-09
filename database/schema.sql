@@ -40,14 +40,29 @@ CREATE TABLE applications (
     applicant_id BIGINT UNSIGNED NOT NULL,
     cohort_id BIGINT UNSIGNED NOT NULL,
     submitted_at DATETIME NULL,
-    decision_status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    application_status VARCHAR(32) NOT NULL DEFAULT 'Pending',
     pending_action VARCHAR(32) NULL,
-    current_stage VARCHAR(64) NOT NULL DEFAULT 'draft',
+    current_stage VARCHAR(64) NULL,
+    eligibility_score DECIMAL(5, 2) NULL,
+    wpm_score SMALLINT UNSIGNED NULL,
+    wpm_accuracy DECIMAL(5, 2) NULL,
+    two_references BOOLEAN NULL,
+    freecodecamp_complete BOOLEAN NULL,
+    gender VARCHAR(100) NULL,
+    is_cis_male BOOLEAN NULL,
+    computer_literate BOOLEAN NULL,
+    recent_bootcamp BOOLEAN NULL,
+    stable_housing BOOLEAN NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
 
     PRIMARY KEY (id),
+
+    UNIQUE KEY applications_applicant_cohort_unique
+        (applicant_id, cohort_id),
+    KEY applications_status_stage_idx (application_status, current_stage),
+    KEY applications_submitted_at_idx (submitted_at),
 
     CONSTRAINT applications_applicant_id_foreign
         FOREIGN KEY (applicant_id) REFERENCES users (id),
@@ -55,13 +70,112 @@ CREATE TABLE applications (
     CONSTRAINT applications_cohort_id_foreign
         FOREIGN KEY (cohort_id) REFERENCES cohorts (id),
 
-    CONSTRAINT applications_decision_status_check
-        CHECK (decision_status IN ('pending', 'accepted', 'rejected')),
+    CONSTRAINT applications_status_check
+        CHECK (
+            application_status IN (
+                'Pending',
+                'Manual Review Needed',
+                'Eligible',
+                'Ineligible',
+                'Approved',
+                'Prescreen Rejected',
+                'Rejected'
+            )
+        ),
 
     CONSTRAINT applications_pending_action_check
         CHECK (pending_action IN ('admin', 'applicant')),
 
-    UNIQUE KEY applications_applicant_cohort_unique
-        (applicant_id, cohort_id)
+    CONSTRAINT applications_stage_check
+        CHECK (
+            current_stage IS NULL
+            OR current_stage IN (
+                'Application Form Submitted',
+                'Initial Screening Passed',
+                'Application Workshop',
+                'Pair Programming with Staff',
+                'Take-Home Code Challenge',
+                'Staff Interview',
+                'Board Interview',
+                'Reference Submitted',
+                'Financial Conversation'
+            )
+        ),
 
+    CONSTRAINT applications_wpm_accuracy_check
+        CHECK (wpm_accuracy IS NULL OR wpm_accuracy BETWEEN 0 AND 100)
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE application_notes (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    application_id BIGINT UNSIGNED NOT NULL,
+    author_user_id BIGINT UNSIGNED NOT NULL,
+    note_type VARCHAR(32) NOT NULL,
+    note_text TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    KEY application_notes_application_idx (application_id),
+
+    CONSTRAINT application_notes_application_foreign
+        FOREIGN KEY (application_id) REFERENCES applications (id),
+
+    CONSTRAINT application_notes_author_foreign
+        FOREIGN KEY (author_user_id) REFERENCES users (id),
+
+    CONSTRAINT application_notes_type_check
+        CHECK (
+            note_type IN (
+                'admin_note',
+                'application_edit',
+                'applicant_message',
+                'freecodecamp_confirmation'
+            )
+        )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE application_status_history (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    application_id BIGINT UNSIGNED NOT NULL,
+    old_status VARCHAR(32) NULL,
+    new_status VARCHAR(32) NOT NULL,
+    changed_by_user_id BIGINT UNSIGNED NOT NULL,
+    changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    KEY application_status_history_application_idx (application_id),
+
+    CONSTRAINT application_status_history_application_foreign
+        FOREIGN KEY (application_id) REFERENCES applications (id),
+
+    CONSTRAINT application_status_history_actor_foreign
+        FOREIGN KEY (changed_by_user_id) REFERENCES users (id),
+
+    CONSTRAINT application_status_history_old_check
+        CHECK (
+            old_status IS NULL
+            OR old_status IN (
+                'Pending',
+                'Manual Review Needed',
+                'Eligible',
+                'Ineligible',
+                'Approved',
+                'Prescreen Rejected',
+                'Rejected'
+            )
+        ),
+
+    CONSTRAINT application_status_history_new_check
+        CHECK (
+            new_status IN (
+                'Pending',
+                'Manual Review Needed',
+                'Eligible',
+                'Ineligible',
+                'Approved',
+                'Prescreen Rejected',
+                'Rejected'
+            )
+        )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
