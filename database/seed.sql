@@ -121,21 +121,7 @@ VALUES
         FALSE,
         TRUE
     )
-ON DUPLICATE KEY UPDATE
-    submitted_at = VALUES(submitted_at),
-    application_status = VALUES(application_status),
-    pending_action = VALUES(pending_action),
-    current_stage = VALUES(current_stage),
-    eligibility_score = VALUES(eligibility_score),
-    wpm_score = VALUES(wpm_score),
-    wpm_accuracy = VALUES(wpm_accuracy),
-    two_references = VALUES(two_references),
-    freecodecamp_complete = VALUES(freecodecamp_complete),
-    gender = VALUES(gender),
-    is_cis_male = VALUES(is_cis_male),
-    computer_literate = VALUES(computer_literate),
-    recent_bootcamp = VALUES(recent_bootcamp),
-    stable_housing = VALUES(stable_housing);
+ON DUPLICATE KEY UPDATE id = id;
 
 INSERT INTO application_notes (
     application_id,
