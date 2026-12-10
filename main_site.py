@@ -553,14 +553,14 @@ def upload_household_files():
         credentials, user_email, folder_ids["temp"]
     )
 
-    file_fields = [
-        "income-verification-docs",
-        "net-worth-docs",
-    ]
+    file_fields = {
+        "income-verification-docs": "Income",
+        "net-worth-docs": "NetWorth",
+    }
 
     failed_files = []
 
-    for field_name in file_fields:
+    for field_name, prefix in file_fields.items():
         for uploaded_file in request.files.getlist(field_name):
             if not uploaded_file.filename:
                 continue
@@ -569,15 +569,14 @@ def upload_household_files():
                 credentials,
                 folder_id,
                 uploaded_file,
+                f"{prefix}_{user_email}_{uploaded_file.filename}",
             )
 
             if not result["success"]:
-                failed_files.append(
-                    {
-                        "filename": uploaded_file.filename,
-                        "error": result["error"],
-                    }
-                )
+                failed_files.append({
+                    "filename": uploaded_file.filename,
+                    "error": result["error"],
+                })
 
     if failed_files:
         return (
