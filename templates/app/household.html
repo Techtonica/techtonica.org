@@ -191,61 +191,56 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
   </form>
 </section>
 <script src="{{ url_for('static', filename='js/uploadFilesOnly.js') }}"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    window.onload = function () {
+      attachLiveValidation("app-form-2", "/app-questionnaire");
+    };
+  });
+</script>
+
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const saveButton = document.getElementById("household-save-btn");
-
-    if (!saveButton) return;
-
-    saveButton.addEventListener("click", async function (event) {
-      event.preventDefault();
-      try {
-        await uploadFilesOnly("/upload-household-files", [
-          {
-            inputId: "income-verification-docs",
-            fieldName: "income-verification-docs",
-          },
-          {
-            inputId: "net-worth-docs",
-            fieldName: "net-worth-docs",
-          },
-        ]);
-        alert("Your documents were uploaded successfully.");
-        window.location.href = "/";
-      } catch (error) {
-        alert(error.message);
-      }
-    });
-  });
-</script>
-
-<script>
-  document.addEventListener("DOMContentLoaded", function () {
     const nextButton = document.getElementById("household-next-btn");
 
-    if (!nextButton) return;
+    if (!saveButton || !nextButton) return;
 
-    nextButton.addEventListener("click", async function (event) {
+    let isUploading = false;
+
+    async function uploadDocuments(event, destination) {
       event.preventDefault();
-      const form = document.getElementById("app-form-2");
-      let isValid = true;
 
-      form.querySelectorAll("[required]").forEach((field) => {
-        if (
-          !validateFieldByType(field, field.dataset.validation || field.type)
-        ) {
-          markInvalid(field);
-          isValid = false;
-        } else {
-          clearValidation(field);
+      if (isUploading) return;
+
+      if (destination === "/app-questionnaire") {
+        const form = document.getElementById("app-form-2");
+        let isValid = true;
+
+        form.querySelectorAll("[required]").forEach((field) => {
+          if (
+            !validateFieldByType(
+              field,
+              field.dataset.validation || field.type
+            )
+          ) {
+            markInvalid(field);
+            isValid = false;
+          } else {
+            clearValidation(field);
+          }
+        });
+
+        if (!isValid) {
+          alert("Please complete all required fields.");
+          return;
         }
-      });
-
-      if (!isValid) {
-        alert("Please complete all required fields.");
-        return;
       }
 
+      isUploading = true;
+      saveButton.disabled = true;
+      nextButton.disabled = true;
 
       try {
         await uploadFilesOnly("/upload-household-files", [
@@ -258,13 +253,27 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
             fieldName: "net-worth-docs",
           },
         ]);
+
         alert("Your documents were uploaded successfully.");
-        window.location.href = "/app-questionnaire";
+        window.location.href = destination;
       } catch (error) {
         alert(error.message);
+      } finally {
+        isUploading = false;
+        saveButton.disabled = false;
+        nextButton.disabled = false;
       }
+    }
+
+    saveButton.addEventListener("click", function (event) {
+      uploadDocuments(event, "/");
+    });
+
+    nextButton.addEventListener("click", function (event) {
+      uploadDocuments(event, "/app-questionnaire");
     });
   });
 </script>
+
 
 {% endblock content %}
