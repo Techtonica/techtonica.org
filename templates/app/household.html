@@ -227,6 +227,26 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
 
     nextButton.addEventListener("click", async function (event) {
       event.preventDefault();
+      const form = document.getElementById("app-form-2");
+      let isValid = true;
+
+      form.querySelectorAll("[required]").forEach((field) => {
+        if (
+          !validateFieldByType(field, field.dataset.validation || field.type)
+        ) {
+          markInvalid(field);
+          isValid = false;
+        } else {
+          clearValidation(field);
+        }
+      });
+
+      if (!isValid) {
+        alert("Please complete all required fields.");
+        return;
+      }
+
+
       try {
         await uploadFilesOnly("/upload-household-files", [
           {
