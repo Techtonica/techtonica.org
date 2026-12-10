@@ -1815,10 +1815,6 @@ textarea.invalid {
   margin: 1.5rem 0;
 }
 
-.blog-post .blog-post__meta {
-  font-size: 0.875rem;
-}
-
 @media (max-width: 768px) {
   .blog-post {
     --post-margin: 2rem;
@@ -1842,6 +1838,7 @@ textarea.invalid {
     margin: 0;
     font-size: 0.875rem;
     color: #6b6b6b;
+    font-size: 0.875rem;
   }
   .blog-post .blog-post__hero {
     max-width: none;
@@ -1850,7 +1847,7 @@ textarea.invalid {
   }
   .blog-post .blog-post__hero img {
     display: block;
-    width: 95%;
+    width: 100%;
     margin: 1.5rem auto;
     max-width: none;
     height: auto;
@@ -1896,19 +1893,11 @@ textarea.invalid {
   height: auto;
 }
 
-.participant__text {
-  display: block;
-}
-
 @media (max-width: 900px) {
-  .participant {
-    flex-direction: column;
-    gap: 1rem;
-  }
-  .participant__media,
-  .participant__text {
-    flex: 1 1 auto;
+  .participant__media {
+    float: none;
     width: 100%;
+    margin: 0 0 1.5rem 0;
   }
 }
 
