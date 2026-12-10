@@ -1,27 +1,23 @@
+import json
 import os
 from io import BytesIO
-import json
-import hashlib
 
 from dotenv import load_dotenv
-from flask import redirect, request, session, url_for
+from flask import app, redirect, request, session, url_for
+from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaIoBaseUpload
-from google.auth.transport.requests import Request
+
+# import hashlib
+
 load_dotenv()
 
-DRIVE_SCOPES = [
-    "https://www.googleapis.com/auth/drive.file"
-]
+DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 
-APPLICANT_SCOPES = [
-    "openid",
-    "https://www.googleapis.com/auth/userinfo.email",
-    "https://www.googleapis.com/auth/userinfo.profile",
-]
+
 CLIENT_SECRETS_FILE = os.getenv("CLIENT_SECRETS_FILE")
 DRIVE_SETUP_SECRET = os.getenv("DRIVE_SETUP_SECRET")
 REDIRECT_URI = os.getenv("REDIRECT_URI")
@@ -30,9 +26,7 @@ GOOGLE_DRIVE_TOKEN_FILE = os.getenv(
     os.path.join("secrets", "google_drive_token.json"),
 )
 
-GOOGLE_DRIVE_CONFIG_FILE = os.path.join(
-    "secrets", "google_drive_config.json"
-)
+GOOGLE_DRIVE_CONFIG_FILE = os.path.join("secrets", "google_drive_config.json")
 
 
 def get_flow(scopes=DRIVE_SCOPES, state=None, code_verifier=None):
@@ -69,6 +63,7 @@ def dict_to_credentials(credentials_dict):
         expiry=credentials_dict.get("expiry"),
     )
 
+
 def load_drive_credentials():
     if not os.path.exists(GOOGLE_DRIVE_TOKEN_FILE):
         return None
@@ -88,6 +83,7 @@ def load_drive_credentials():
         return None
 
     return credentials_to_dict(credentials)
+
 
 def save_drive_credentials(credentials):
     os.makedirs(
@@ -128,9 +124,7 @@ def get_or_create_root_folder(credentials_dict, folder_name):
     )
 
     response = (
-        service.files()
-        .list(q=query, fields="files(id, name)")
-        .execute()
+        service.files().list(q=query, fields="files(id, name)").execute()
     )
 
     folders = response.get("files", [])
@@ -144,12 +138,11 @@ def get_or_create_root_folder(credentials_dict, folder_name):
     }
 
     folder = (
-        service.files()
-        .create(body=folder_metadata, fields="id")
-        .execute()
+        service.files().create(body=folder_metadata, fields="id").execute()
     )
 
     return folder["id"]
+
 
 def initialize_drive_folders(credentials_dict):
     folder_ids = load_drive_folder_ids()
@@ -287,18 +280,24 @@ def move_user_files_to_permanent(
 
 def upload(credentials_dict, user_folder_id, file_to_upload, custom_name=None):
     final_filename = custom_name if custom_name else file_to_upload.filename
-    try:
-        ALLOWED_MIME_TYPES = {
-            "image/png",
-            "image/jpeg",
-            "application/pdf",
+
+    ALLOWED_MIME_TYPES = {
+        "image/png",
+        "image/jpeg",
+        "application/pdf",
+    }
+
+    if file_to_upload.mimetype not in ALLOWED_MIME_TYPES:
+        return {
+            "success": False,
+            "file_id": None,
+            "error": (
+                f"Unsupported file type: {file_to_upload.mimetype}. "
+                "Please upload a PNG, JPEG, or PDF file."
+            ),
         }
 
-        if file_to_upload.mimetype not in ALLOWED_MIME_TYPES:
-            print("Invalid file type:", file_to_upload.mimetype)
-            return None
-
-        # create drive api client
+    try:
         service = build_drive_service(credentials_dict)
 
         file_metadata = {
@@ -308,40 +307,6 @@ def upload(credentials_dict, user_folder_id, file_to_upload, custom_name=None):
 
         buffer_memory = BytesIO()
         file_to_upload.save(buffer_memory)
-        file_content = buffer_memory.getvalue()
-        content_hash = hashlib.sha256(file_content).hexdigest()
-
-        upload_key = hashlib.sha256(
-            f"{final_filename}:{content_hash}".encode()
-        ).hexdigest()
-
-        # Check whether this exact file has already been uploaded.
-        query = (
-            f"'{user_folder_id}' in parents and "
-            f"appProperties has {{ key='upload_key' and value='{upload_key}' }} and "
-            "trashed = false"
-        )
-
-        existing_files = (
-            service.files()
-            .list(q=query, pageSize=1, fields="files(id,name)")
-            .execute()
-            .get("files", [])
-        )
-
-        if existing_files:
-            print(f"File already uploaded: {final_filename}")
-            return existing_files[0]["id"]
-
-        # Store the identifier with the file in Google Drive.
-        file_metadata = {
-            "name": final_filename,
-            "parents": [user_folder_id],
-            "appProperties": {
-                "upload_key": upload_key,
-            },
-        }
-
         buffer_memory.seek(0)
 
         media = MediaIoBaseUpload(
@@ -359,11 +324,21 @@ def upload(credentials_dict, user_folder_id, file_to_upload, custom_name=None):
         )
 
         print(f'File ID: {file.get("id")}')
-        return file.get("id")
+
+        return {
+            "success": True,
+            "file_id": file.get("id"),
+            "error": None,
+        }
 
     except HttpError as error:
         print(f"An error occurred: {error}")
-        return None
+
+        return {
+            "success": False,
+            "file_id": None,
+            "error": "Google Drive could not upload this file. Please try again.",
+        }
 
 
 def register_drive_routes(app):
@@ -397,105 +372,44 @@ def register_drive_routes(app):
         session["drive_setup_in_progress"] = True
 
         return redirect(auth_url)
-   
-    @app.route("/login")
-    def login():
-        next_url = request.args.get("next")
 
-        if next_url and next_url.startswith("/") and not next_url.startswith("//"):
-            session["post_login_redirect"] = next_url
-
-        flow = get_flow(scopes=APPLICANT_SCOPES)
-
-        auth_url, state = flow.authorization_url(
-            access_type="offline",
-            include_granted_scopes="false",
-            prompt="consent",
-        )
-
-        session["state"] = state
-        session["code_verifier"] = flow.code_verifier
-
-        return redirect(auth_url)
 
     @app.route("/oauth2callback")
     def oauth2callback():
 
         # Handle one-time storage account authorization
-        if session.get("drive_setup_in_progress"):
-            state = session.get("drive_setup_state")
-            code_verifier = session.get("drive_setup_code_verifier")
-
-            if not state or not code_verifier:
-                return "Missing Drive setup session data. Please try again.", 400
-
-            flow = get_flow(
-                scopes=DRIVE_SCOPES,
-                state=state,
-                code_verifier=code_verifier,
-            )
-
-            flow.fetch_token(authorization_response=request.url)
-
-            save_drive_credentials(flow.credentials)
-
-            folder_ids = initialize_drive_folders(
-                credentials_to_dict(flow.credentials)
-            )
-
-            session.pop("drive_setup_in_progress", None)
-            session.pop("drive_setup_state", None)
-            session.pop("drive_setup_code_verifier", None)
-
+        if not session.get("drive_setup_in_progress"):
             return (
-                "Google Drive connected successfully! "
-                f"Temporary folder ID: {folder_ids['temp']}. "
-                f"Permanent folder ID: {folder_ids['permanent']}."
+                "No Google Drive setup is in progress. Please start at /drive-setup.",
+                400,
             )
 
-        # Existing OAuth flow
-        state = session.get("state")
-        code_verifier = session.get("code_verifier")
+        state = session.get("drive_setup_state")
+        code_verifier = session.get("drive_setup_code_verifier")
 
         if not state or not code_verifier:
-            return "Missing OAuth session data. Please log in again.", 400
+            return "Missing Drive setup session data. Please try again.", 400
 
         flow = get_flow(
-            scopes=APPLICANT_SCOPES,
+            scopes=DRIVE_SCOPES,
             state=state,
             code_verifier=code_verifier,
-)
+        )
 
         flow.fetch_token(authorization_response=request.url)
 
-        credentials = flow.credentials
+        save_drive_credentials(flow.credentials)
 
-        # Retrieve the applicant's Google account information
-        google_service = build("oauth2", "v2", credentials=credentials)
-        user_info = google_service.userinfo().get().execute()
-
-        google_email = user_info.get("email")
-        email_verified = user_info.get("verified_email", False)
-        submitted_email = session.get("user_email")
-
-        if not google_email or not email_verified:
-            return "Could not verify your Google email. Please try again.", 403
-
-        if not submitted_email:
-            return "Applicant email is missing. Please restart the application.", 400
-
-        if google_email.strip().lower() != submitted_email.strip().lower():
-            return (
-                "The Google account you signed into does not match "
-                "the email entered on your application.",
-                403,
-            )
-
-        session["user_email"] = google_email
-        session["applicant_authenticated"] = True
-
-        redirect_to = session.pop(
-            "post_login_redirect", url_for("app_household")
+        folder_ids = initialize_drive_folders(
+            credentials_to_dict(flow.credentials)
         )
 
-        return redirect(redirect_to)
+        session.pop("drive_setup_in_progress", None)
+        session.pop("drive_setup_state", None)
+        session.pop("drive_setup_code_verifier", None)
+
+        return (
+            "Google Drive connected successfully! "
+            f"Temporary folder ID: {folder_ids['temp']}. "
+            f"Permanent folder ID: {folder_ids['permanent']}."
+        )

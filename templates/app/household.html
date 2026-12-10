@@ -200,21 +200,17 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
     saveButton.addEventListener("click", async function (event) {
       event.preventDefault();
       try {
-        await uploadFilesOnly(
-          "/upload-household-files",
-          [
-            {
-              inputId: "income-verification-docs",
-              fieldName: "income-verification-docs",
-            },
-            {
-              inputId: "net-worth-docs",
-              fieldName: "net-worth-docs",
-            },
-          ],
-         
-        );
-
+        await uploadFilesOnly("/upload-household-files", [
+          {
+            inputId: "income-verification-docs",
+            fieldName: "income-verification-docs",
+          },
+          {
+            inputId: "net-worth-docs",
+            fieldName: "net-worth-docs",
+          },
+        ]);
+        alert("Your documents were uploaded successfully.");
         window.location.href = "/";
       } catch (error) {
         alert(error.message);
@@ -232,20 +228,17 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
     nextButton.addEventListener("click", async function (event) {
       event.preventDefault();
       try {
-        await uploadFilesOnly(
-          "/upload-household-files",
-          [
-            {
-              inputId: "income-verification-docs",
-              fieldName: "income-verification-docs",
-            },
-            {
-              inputId: "net-worth-docs",
-              fieldName: "net-worth-docs",
-            },
-          ],
-        );
-
+        await uploadFilesOnly("/upload-household-files", [
+          {
+            inputId: "income-verification-docs",
+            fieldName: "income-verification-docs",
+          },
+          {
+            inputId: "net-worth-docs",
+            fieldName: "net-worth-docs",
+          },
+        ]);
+        alert("Your documents were uploaded successfully.");
         window.location.href = "/app-questionnaire";
       } catch (error) {
         alert(error.message);

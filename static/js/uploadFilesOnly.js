@@ -29,7 +29,7 @@ async function uploadFilesOnly(endpoint, fileMappings, extraFields = {}) {
       .join("\n");
 
     throw new Error(
-      failedFilesMessage || result.error || "File upload failed."
+      failedFilesMessage || result.error || "File upload failed.",
     );
   }
 
