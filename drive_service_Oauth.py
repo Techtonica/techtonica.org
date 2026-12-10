@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from flask import app, redirect, request, session, url_for
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
+from google.auth.exceptions import RefreshError
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -74,7 +75,10 @@ def load_drive_credentials():
     )
 
     if credentials.expired and credentials.refresh_token:
-        credentials.refresh(Request())
+        try:
+            credentials.refresh(Request())
+        except RefreshError:
+            return None
 
         with open(GOOGLE_DRIVE_TOKEN_FILE, "w") as token_file:
             token_file.write(credentials.to_json())
