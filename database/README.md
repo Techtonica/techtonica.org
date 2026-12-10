@@ -24,14 +24,18 @@ five InnoDB tables using `utf8mb4`:
 The seed uses the sample labels exactly. Pending action is either `admin`,
 `applicant`, or `NULL`.
 
-`applications.current_stage` stores the application's current workflow
-position, not a record of all milestones reached. Allowed values are
+`applications.current_stage` stores the workflow step the applicant is
+currently at or awaiting, not the last completed step or a record of all
+milestones reached. `NULL` means that no workflow stage has been assigned.
+Allowed values are
 `Application Form Submitted`, `Initial Screening Passed`,
 `Application Workshop`, `Pair Programming with Staff`,
 `Take-Home Code Challenge`, `Staff Interview`, `Board Interview`,
-`Reference Submitted`, and `Financial Conversation`. Dashboard stage counts
-are derived by grouping applications by this column. A `NULL` stage and
-`submitted_at` allow an unsubmitted application.
+`Reference Submitted`, and `Financial Conversation`. The seed's sample stages
+are illustrative assignments based on the existing admin notes; the original
+dummy JSON does not include stage information. Dashboard stage counts are
+derived by grouping applications by this column. A `NULL` `submitted_at`
+allows an unsubmitted application.
 
 Applicant name and email come from `users`. Eligibility inputs stored on
 `applications` include the supplied `eligibility_score`, plus WPM score and
@@ -100,6 +104,24 @@ ORDER BY application_status;
 The user count includes the seeded admin. Run these on the freshly seeded
 database for these exact totals; additional rows already in the database
 will change the results.
+
+To see how many applications are currently at each assigned workflow stage:
+
+```sql
+SELECT current_stage, COUNT(*) AS total
+FROM applications
+GROUP BY current_stage
+ORDER BY current_stage;
+```
+
+For the seed data, this returns:
+
+| current_stage              | total |
+| -------------------------- | ----: |
+| Application Form Submitted |     1 |
+| Financial Conversation     |     2 |
+| Reference Submitted        |     1 |
+| Staff Interview            |     1 |
 
 ## Run the integration tests
 
