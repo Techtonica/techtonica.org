@@ -35,6 +35,27 @@ CREATE TABLE cohorts (
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE eligibility_statuses (
+    name VARCHAR(32) NOT NULL,
+
+    PRIMARY KEY (name)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE application_statuses (
+    name VARCHAR(32) NOT NULL,
+
+    PRIMARY KEY (name)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE workflow_stages (
+    name VARCHAR(64) NOT NULL,
+
+    PRIMARY KEY (name)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE applications (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     applicant_id BIGINT UNSIGNED NOT NULL,
@@ -50,7 +71,6 @@ CREATE TABLE applications (
     two_references BOOLEAN NULL,
     freecodecamp_complete BOOLEAN NULL,
     gender VARCHAR(100) NULL,
-    is_cis_male BOOLEAN NULL,
     computer_literate BOOLEAN NULL,
     recent_bootcamp BOOLEAN NULL,
     stable_housing BOOLEAN NULL,
@@ -72,44 +92,26 @@ CREATE TABLE applications (
     CONSTRAINT applications_cohort_id_foreign
         FOREIGN KEY (cohort_id) REFERENCES cohorts (id),
 
-    CONSTRAINT applications_status_check
-        CHECK (
-            application_status IN (
-                'Pending',
-                'Approved',
-                'Prescreen Rejected',
-                'Rejected'
-            )
-        ),
+    CONSTRAINT applications_status_foreign
+        FOREIGN KEY (application_status)
+        REFERENCES application_statuses (name)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
 
-    CONSTRAINT applications_eligibility_status_check
-        CHECK (
-            eligibility_status IN (
-                'Pending',
-                'Eligible',
-                'Ineligible',
-                'Manual Review Needed'
-            )
-        ),
+    CONSTRAINT applications_eligibility_status_foreign
+        FOREIGN KEY (eligibility_status)
+        REFERENCES eligibility_statuses (name)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT applications_current_stage_foreign
+        FOREIGN KEY (current_stage)
+        REFERENCES workflow_stages (name)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
 
     CONSTRAINT applications_pending_action_check
         CHECK (pending_action IN ('admin', 'applicant')),
-
-    CONSTRAINT applications_stage_check
-        CHECK (
-            current_stage IS NULL
-            OR current_stage IN (
-                'Application Form Submitted',
-                'Initial Screening Passed',
-                'Application Workshop',
-                'Pair Programming with Staff',
-                'Take-Home Code Challenge',
-                'Staff Interview',
-                'Board Interview',
-                'Reference Submitted',
-                'Financial Conversation'
-            )
-        ),
 
     CONSTRAINT applications_wpm_accuracy_check
         CHECK (wpm_accuracy IS NULL OR wpm_accuracy BETWEEN 0 AND 100),
@@ -120,9 +122,6 @@ CREATE TABLE applications (
     CONSTRAINT applications_freecodecamp_complete_check
         CHECK (freecodecamp_complete IN (0, 1)),
 
-    CONSTRAINT applications_is_cis_male_check
-        CHECK (is_cis_male IN (0, 1)),
-
     CONSTRAINT applications_computer_literate_check
         CHECK (computer_literate IN (0, 1)),
 
@@ -130,22 +129,7 @@ CREATE TABLE applications (
         CHECK (recent_bootcamp IN (0, 1)),
 
     CONSTRAINT applications_stable_housing_check
-        CHECK (stable_housing IN (0, 1)),
-
-    CONSTRAINT applications_gender_check
-        CHECK (
-            gender IS NULL
-            OR gender IN (
-                'Agender/Genderless',
-                'Genderfluid',
-                'Cis Man',
-                'Non-binary/Genderqueer',
-                'Trans Man',
-                'Trans Woman',
-                'Cis Woman',
-                'Other'
-            )
-        )
+        CHECK (stable_housing IN (0, 1))
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -194,24 +178,15 @@ CREATE TABLE application_status_history (
     CONSTRAINT application_status_history_actor_foreign
         FOREIGN KEY (changed_by_user_id) REFERENCES users (id),
 
-    CONSTRAINT application_status_history_old_check
-        CHECK (
-            old_status IS NULL
-            OR old_status IN (
-                'Pending',
-                'Approved',
-                'Prescreen Rejected',
-                'Rejected'
-            )
-        ),
+    CONSTRAINT application_status_history_old_foreign
+        FOREIGN KEY (old_status)
+        REFERENCES application_statuses (name)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
 
-    CONSTRAINT application_status_history_new_check
-        CHECK (
-            new_status IN (
-                'Pending',
-                'Approved',
-                'Prescreen Rejected',
-                'Rejected'
-            )
-        )
+    CONSTRAINT application_status_history_new_foreign
+        FOREIGN KEY (new_status)
+        REFERENCES application_statuses (name)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

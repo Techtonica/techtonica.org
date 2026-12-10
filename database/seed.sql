@@ -26,7 +26,6 @@ INSERT INTO applications (
     two_references,
     freecodecamp_complete,
     gender,
-    is_cis_male,
     computer_literate,
     recent_bootcamp,
     stable_housing
@@ -37,7 +36,7 @@ VALUES
         (SELECT id FROM cohorts WHERE name = 'Demo Cohort'),
         '2025-01-15 00:00:00',
         'Eligible',
-        'Approved',
+        'Pending',
         NULL,
         'Financial Conversation',
         90,
@@ -46,7 +45,6 @@ VALUES
         TRUE,
         TRUE,
         'Non-binary/Genderqueer',
-        FALSE,
         TRUE,
         FALSE,
         TRUE
@@ -65,7 +63,6 @@ VALUES
         TRUE,
         FALSE,
         'Cis Woman',
-        FALSE,
         TRUE,
         FALSE,
         TRUE
@@ -75,7 +72,7 @@ VALUES
         (SELECT id FROM cohorts WHERE name = 'Demo Cohort'),
         '2025-01-10 00:00:00',
         'Ineligible',
-        'Prescreen Rejected',
+        'Pending',
         NULL,
         'Application Form Submitted',
         45,
@@ -84,7 +81,6 @@ VALUES
         FALSE,
         FALSE,
         'Cis Woman',
-        FALSE,
         FALSE,
         TRUE,
         FALSE
@@ -103,7 +99,6 @@ VALUES
         FALSE,
         FALSE,
         'Non-binary/Genderqueer',
-        FALSE,
         TRUE,
         FALSE,
         TRUE
@@ -122,7 +117,6 @@ VALUES
         FALSE,
         FALSE,
         'Cis Man',
-        TRUE,
         TRUE,
         FALSE,
         TRUE

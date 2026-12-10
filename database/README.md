@@ -1,12 +1,17 @@
 # Database
 
 The MySQL schema for Issue #977 is in [`schema.sql`](schema.sql). It defines
-five InnoDB tables using `utf8mb4`:
+eight InnoDB tables using `utf8mb4`:
 
 - `users` stores applicants and admins. Email is unique; roles are `admin` or
   `applicant`.
 - `cohorts` stores unique cohort names and optional start/end dates. If both
   dates are set, the end date cannot be earlier than the start date.
+- `eligibility_statuses`, `application_statuses`, and `workflow_stages` store
+  the initial labels used by applications and status history. Each uses
+  `name` as its primary key; `ON UPDATE CASCADE` keeps references in sync when
+  a label is renamed, and `ON DELETE RESTRICT` prevents deleting labels that
+  are in use.
 - `applications` associates one applicant with one cohort. The
   `(applicant_id, cohort_id)` pair is unique, so an applicant can apply to
   multiple cohorts but only once to each cohort.
@@ -18,19 +23,30 @@ five InnoDB tables using `utf8mb4`:
 
 ## Application data
 
-`applications.eligibility_status` records the eligibility decision:
+`reference_data.sql` supplies the initial values for the lookup tables:
+`Pending`, `Eligible`, `Ineligible`, and `Manual Review Needed` for eligibility;
+`Pending`, `Approved`, `Prescreen Rejected`, and `Rejected` for application
+outcomes; and the nine initial workflow stages listed below. These are starting
+reference values, not finalized business rules. The script uses `INSERT IGNORE`
+so rerunning it does not overwrite existing lookup rows. New lookup values can
+be added without changing the schema.
+
+`applications.eligibility_status` references the eligibility decision:
 `Pending`, `Eligible`, `Ineligible`, or `Manual Review Needed`.
-`applications.application_status` separately records the application outcome:
-`Pending`, `Approved`, `Prescreen Rejected`, or `Rejected`. Seeded examples pair
-these fields as follows: Pending/Pending, Eligible/Approved,
-Ineligible/Prescreen Rejected, and Manual Review Needed/Rejected.
-`application_status_history` records changes to `application_status` only.
+`applications.application_status` separately references the outcome:
+`Pending`, `Approved`, `Prescreen Rejected`, or `Rejected`. The original sample
+data supplies eligibility results but not application outcomes, so all five
+sample outcomes remain `Pending`. Eligibility and outcome values can be
+changed independently.
+`application_status_history` references `application_statuses` and records
+changes to `application_status` only. Renaming a lookup label cascades to its
+application and history references.
 Pending action is either `admin`, `applicant`, or `NULL`.
 
 `applications.current_stage` stores the workflow step the applicant is
 currently at or awaiting, not the last completed step or a record of all
 milestones reached. `NULL` means that no workflow stage has been assigned.
-Allowed values are
+The initial values in `workflow_stages` are
 `Application Form Submitted`, `Initial Screening Passed`,
 `Application Workshop`, `Pair Programming with Staff`,
 `Take-Home Code Challenge`, `Staff Interview`, `Board Interview`,
@@ -41,22 +57,13 @@ derived by grouping applications by this column. A `NULL` `submitted_at`
 allows an unsubmitted application.
 
 Applicant name and email come from `users`. Eligibility inputs stored on
-`applications` include the supplied `eligibility_score`, plus WPM score and
-accuracy, two-reference completion, FreeCodeCamp completion, gender and
-whether the applicant is cis-male, computer literacy, recent bootcamp
-attendance, and stable housing. `is_cis_male` is `TRUE` for cis men, `FALSE`
-for applicants who are not cis men, and `NULL` when unknown. The sample values
-match the selected genders. Eligibility scores are stored as provided; the
-database does not calculate them. Dashboard totals, status counts, rates,
-stage counts, and search/filter results are derived from the stored rows;
-they are not separate persisted statistics.
-
-The `gender` column accepts only the options in the application form:
-`Agender/Genderless`, `Genderfluid`, `Cis Man`, `Non-binary/Genderqueer`,
-`Trans Man`, `Trans Woman`, `Cis Woman`, and `Other`.
-The seed maps the original generic `Woman` and `Man` values to `Cis Woman`
-and `Cis Man`, respectively, and maps `Non-binary` to
-`Non-binary/Genderqueer`.
+`applications` include the supplied `eligibility_score`, WPM score and
+accuracy, two-reference completion, FreeCodeCamp completion, gender,
+computer literacy, recent bootcamp attendance, and stable housing. Eligibility
+scores are stored as provided; the database does not calculate them. The
+gender column is intentionally flexible and has no hard-coded option list.
+Dashboard totals, status counts, rates, stage counts, and search/filter results
+are derived from the stored rows; they are not separate persisted statistics.
 
 Foreign keys, unique constraints, and CHECK constraints enforce the
 relationships and allowed values. The schema does not enforce that only an
@@ -66,17 +73,24 @@ application logic.
 ## Initialize a local database
 
 Use MySQL 8.0.16 or later so CHECK constraints are enforced. From the
-repository root, create a local development database and apply the schema:
+repository root, create a local development database and apply the schema,
+reference data, and then the optional dummy seed data in this order:
 
 ```sh
 mysql -e "CREATE DATABASE techtonica_dev CHARACTER SET utf8mb4;"
 mysql techtonica_dev < database/schema.sql
+mysql techtonica_dev < database/reference_data.sql
 mysql techtonica_dev < database/seed.sql
 ```
 
-The seed contains representative dummy users, applications, current stages,
-statuses, eligibility inputs, notes, and initial status-history entries. Do
-not load it into a shared or production database.
+These instructions initialize a fresh database; no migration for an existing
+schema is included in this work.
+
+`reference_data.sql` supplies required lookup values and is safe to rerun.
+`seed.sql` supplies representative dummy users, applications, current stages,
+eligibility inputs, notes, and initial status-history entries. Never load the
+dummy seed into a shared or production database. Shared databases should
+receive only `schema.sql` and `reference_data.sql`, in that order.
 
 ## Verify sample counts
 
@@ -122,10 +136,7 @@ ORDER BY application_status;
 
 | application_status | total |
 | ------------------ | ----: |
-| Approved           |     2 |
-| Pending            |     1 |
-| Prescreen Rejected |     1 |
-| Rejected           |     1 |
+| Pending            |     5 |
 
 The user count includes the seeded admin. Run these on the freshly seeded
 database for these exact totals; additional rows already in the database
@@ -152,11 +163,12 @@ For the seed data, this returns:
 ## Run the integration tests
 
 Create a separate, isolated local test database and initialize it with the
-schema:
+schema and reference data. Do not load the dummy seed into the test database:
 
 ```sh
 mysql -e "CREATE DATABASE techtonica_schema_test CHARACTER SET utf8mb4;"
 mysql techtonica_schema_test < database/schema.sql
+mysql techtonica_schema_test < database/reference_data.sql
 ```
 
 The tests read `MYSQL_TEST_URL` from the process environment; they do not
@@ -183,6 +195,9 @@ With the URL set and MySQL available, a complete successful run reports
 `OK (skipped=1)`, `MYSQL_TEST_URL` was not available to the test process and
 the integration tests did not run.
 
-The tests require MySQL and an initialized schema; they do not create or drop
-tables. Each test uses a transaction and rolls it back. Seed data is not
-required, and the tests reject non-local database URLs.
+The tests require MySQL and an initialized schema with reference data; they do
+not create or drop tables. Each test uses a transaction and rolls it back.
+The tests reject non-local database URLs. Application outcome updates and
+their corresponding `application_status_history` inserts must eventually be
+performed in the same transaction so the recorded history cannot diverge from
+the current status.

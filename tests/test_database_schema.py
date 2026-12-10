@@ -239,17 +239,31 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             (
                 "application_status",
                 "Unknown",
-                "applications_status_check",
+                "applications_status_foreign",
+                1452,
             ),
             (
                 "eligibility_status",
                 "Unknown",
-                "applications_eligibility_status_check",
+                "applications_eligibility_status_foreign",
+                1452,
             ),
-            ("pending_action", "unknown", "applications_pending_action_check"),
-            ("current_stage", "unknown", "applications_stage_check"),
+            (
+                "pending_action",
+                "unknown",
+                "applications_pending_action_check",
+                3819,
+            ),
+            (
+                "current_stage",
+                "unknown",
+                "applications_current_stage_foreign",
+                1452,
+            ),
         )
-        for index, (column, value, constraint) in enumerate(invalid_values):
+        for index, (column, value, constraint, errno) in enumerate(
+            invalid_values
+        ):
             test_user = self.create_user(email=f"invalid-{index}@example.test")
             test_cohort = self.create_cohort(f"Invalid Status {index}")
             self.assert_constraint_error(
@@ -261,7 +275,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                     "cohort_id": test_cohort,
                     "value": value,
                 },
-                3819,
+                errno,
                 constraint,
             )
 
@@ -318,9 +332,9 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             )
             test_cohort = self.create_cohort(f"Invalid Status Pair {index}")
             constraint = (
-                "applications_status_check"
+                "applications_status_foreign"
                 if column == "application_status"
-                else "applications_eligibility_status_check"
+                else "applications_eligibility_status_foreign"
             )
             self.assert_constraint_error(
                 f"INSERT INTO applications "
@@ -331,14 +345,48 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                     "cohort_id": test_cohort,
                     "status": status,
                 },
-                3819,
+                1452,
                 constraint,
             )
 
+        self.connection.execute(
+            text(
+                "UPDATE applications SET eligibility_status = 'Eligible' "
+                "WHERE id = :id"
+            ),
+            {"id": application_id},
+        )
+        self.assertEqual(
+            self.connection.execute(
+                text(
+                    "SELECT application_status FROM applications "
+                    "WHERE id = :id"
+                ),
+                {"id": application_id},
+            ).scalar_one(),
+            "Pending",
+        )
+        self.connection.execute(
+            text(
+                "UPDATE applications SET application_status = 'Approved' "
+                "WHERE id = :id"
+            ),
+            {"id": application_id},
+        )
+        self.assertEqual(
+            self.connection.execute(
+                text(
+                    "SELECT eligibility_status FROM applications "
+                    "WHERE id = :id"
+                ),
+                {"id": application_id},
+            ).scalar_one(),
+            "Eligible",
+        )
+
         seed_status_pairs = (
-            ("Eligible", "Approved"),
             ("Eligible", "Pending"),
-            ("Ineligible", "Prescreen Rejected"),
+            ("Ineligible", "Pending"),
             ("Pending", "Pending"),
             ("Manual Review Needed", "Pending"),
         )
@@ -375,6 +423,119 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 tuple(saved_pair), (eligibility_status, application_status)
             )
 
+        self.connection.execute(
+            text(
+                "INSERT INTO eligibility_statuses (name) "
+                "VALUES ('Custom Eligibility Review')"
+            )
+        )
+        self.connection.execute(
+            text(
+                "INSERT INTO application_statuses (name) "
+                "VALUES ('Custom Application Outcome')"
+            )
+        )
+        self.connection.execute(
+            text(
+                "INSERT INTO workflow_stages (name) "
+                "VALUES ('Custom Workflow Stage')"
+            )
+        )
+        custom_user = self.create_user(email="custom-stage@example.test")
+        custom_cohort = self.create_cohort("Custom Stage Cohort")
+        custom_application_id = self.create_application(
+            custom_user, custom_cohort
+        )
+        self.connection.execute(
+            text(
+                "UPDATE applications SET "
+                "eligibility_status = 'Custom Eligibility Review', "
+                "application_status = 'Custom Application Outcome', "
+                "current_stage = 'Custom Workflow Stage' "
+                "WHERE id = :id"
+            ),
+            {"id": custom_application_id},
+        )
+        self.connection.execute(
+            text(
+                "UPDATE workflow_stages "
+                "SET name = 'Renamed Workflow Stage' "
+                "WHERE name = 'Custom Workflow Stage'"
+            )
+        )
+        self.connection.execute(
+            text(
+                "UPDATE eligibility_statuses "
+                "SET name = 'Renamed Eligibility Review' "
+                "WHERE name = 'Custom Eligibility Review'"
+            )
+        )
+        for table, label, constraint in (
+            (
+                "eligibility_statuses",
+                "Renamed Eligibility Review",
+                "applications_eligibility_status_foreign",
+            ),
+            (
+                "application_statuses",
+                "Custom Application Outcome",
+                "applications_status_foreign",
+            ),
+            (
+                "workflow_stages",
+                "Renamed Workflow Stage",
+                "applications_current_stage_foreign",
+            ),
+        ):
+            self.assert_constraint_error(
+                f"DELETE FROM {table} WHERE name = :name",
+                {"name": label},
+                1451,
+                constraint,
+            )
+        admin_id = self.create_user(
+            role="admin", email="custom-status-admin@example.test"
+        )
+        self.connection.execute(
+            text(
+                "INSERT INTO application_status_history "
+                "(application_id, new_status, changed_by_user_id) "
+                "VALUES (:application_id, 'Custom Application Outcome', "
+                ":admin_id)"
+            ),
+            {"application_id": custom_application_id, "admin_id": admin_id},
+        )
+        self.connection.execute(
+            text(
+                "UPDATE application_statuses "
+                "SET name = 'Renamed Application Outcome' "
+                "WHERE name = 'Custom Application Outcome'"
+            )
+        )
+        renamed_values = self.connection.execute(
+            text(
+                "SELECT eligibility_status, application_status, "
+                "current_stage FROM applications WHERE id = :id"
+            ),
+            {"id": custom_application_id},
+        ).one()
+        self.assertEqual(
+            tuple(renamed_values),
+            (
+                "Renamed Eligibility Review",
+                "Renamed Application Outcome",
+                "Renamed Workflow Stage",
+            ),
+        )
+        history_status = self.connection.execute(
+            text(
+                "SELECT new_status FROM application_status_history "
+                "WHERE application_id = :id"
+            ),
+            {"id": custom_application_id},
+        ).scalar_one()
+        self.assertEqual(history_status, "Renamed Application Outcome")
+
         stages = (
             "Application Form Submitted",
             "Initial Screening Passed",
@@ -407,8 +568,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 "eligibility_score = 90, "
                 "wpm_accuracy = 85.00, two_references = TRUE, "
                 "freecodecamp_complete = TRUE, "
-                "gender = 'Non-binary/Genderqueer', "
-                "is_cis_male = FALSE, "
+                "gender = 'Self-described gender', "
                 "computer_literate = TRUE, recent_bootcamp = FALSE, "
                 "stable_housing = TRUE WHERE id = :id"
             ),
@@ -418,7 +578,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             text(
                 "SELECT eligibility_score, wpm_score, wpm_accuracy, "
                 "two_references, freecodecamp_complete, "
-                "gender, is_cis_male, "
+                "gender, "
                 "computer_literate, "
                 "recent_bootcamp, stable_housing "
                 "FROM applications WHERE id = :id"
@@ -433,8 +593,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 85.00,
                 1,
                 1,
-                "Non-binary/Genderqueer",
-                0,
+                "Self-described gender",
                 1,
                 0,
                 1,
@@ -446,11 +605,24 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             3819,
             "applications_wpm_accuracy_check",
         )
+        self.connection.execute(
+            text(
+                "UPDATE applications SET two_references = NULL "
+                "WHERE id = :id"
+            ),
+            {"id": application_id},
+        )
+        self.assertIsNone(
+            self.connection.execute(
+                text("SELECT two_references FROM applications WHERE id = :id"),
+                {"id": application_id},
+            ).scalar_one()
+        )
         self.assert_constraint_error(
-            "UPDATE applications SET gender = 'Non-binary' WHERE id = :id",
+            "UPDATE applications SET two_references = 2 WHERE id = :id",
             {"id": application_id},
             3819,
-            "applications_gender_check",
+            "applications_two_references_check",
         )
 
     def test_application_notes_record_admin_and_timestamp(self):
@@ -525,8 +697,16 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             "(application_id, new_status, changed_by_user_id) "
             "VALUES (:application_id, 'Eligible', :admin_id)",
             {"application_id": application_id, "admin_id": admin_id},
-            3819,
-            "application_status_history_new_check",
+            1452,
+            "application_status_history_new_foreign",
+        )
+        self.assert_constraint_error(
+            "INSERT INTO application_status_history "
+            "(application_id, old_status, new_status, changed_by_user_id) "
+            "VALUES (:application_id, 'Eligible', 'Pending', :admin_id)",
+            {"application_id": application_id, "admin_id": admin_id},
+            1452,
+            "application_status_history_old_foreign",
         )
 
     def test_timestamps_are_populated_and_updated(self):
