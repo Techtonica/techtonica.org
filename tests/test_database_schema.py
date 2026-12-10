@@ -323,7 +323,8 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 "UPDATE applications SET wpm_score = 55, "
                 "eligibility_score = 90, "
                 "wpm_accuracy = 85.00, two_references = TRUE, "
-                "freecodecamp_complete = TRUE, gender = 'Non-binary', "
+                "freecodecamp_complete = TRUE, "
+                "gender = 'Non-binary/Genderqueer', "
                 "is_cis_male = FALSE, "
                 "computer_literate = TRUE, recent_bootcamp = FALSE, "
                 "stable_housing = TRUE WHERE id = :id"
@@ -349,7 +350,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 85.00,
                 1,
                 1,
-                "Non-binary",
+                "Non-binary/Genderqueer",
                 0,
                 1,
                 0,
@@ -361,6 +362,12 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             {"id": application_id},
             3819,
             "applications_wpm_accuracy_check",
+        )
+        self.assert_constraint_error(
+            "UPDATE applications SET gender = 'Non-binary' WHERE id = :id",
+            {"id": application_id},
+            3819,
+            "applications_gender_check",
         )
 
     def test_application_notes_record_admin_and_timestamp(self):

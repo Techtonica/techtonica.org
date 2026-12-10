@@ -121,7 +121,22 @@ CREATE TABLE applications (
         CHECK (recent_bootcamp IN (0, 1)),
 
     CONSTRAINT applications_stable_housing_check
-        CHECK (stable_housing IN (0, 1))
+        CHECK (stable_housing IN (0, 1)),
+
+    CONSTRAINT applications_gender_check
+        CHECK (
+            gender IS NULL
+            OR gender IN (
+                'Agender/Genderless',
+                'Genderfluid',
+                'Cis Man',
+                'Non-binary/Genderqueer',
+                'Trans Man',
+                'Trans Woman',
+                'Cis Woman',
+                'Other'
+            )
+        )
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

@@ -46,6 +46,12 @@ the database does not calculate them. Dashboard totals, status counts, rates,
 stage counts, and search/filter results are derived from the stored rows;
 they are not separate persisted statistics.
 
+The `gender` column accepts only the options in the application form:
+`Agender/Genderless`, `Genderfluid`, `Cis Man`, `Non-binary/Genderqueer`,
+`Trans Man`, `Trans Woman`, `Cis Woman`, and `Other`. The sample seed maps
+the generic `Woman` and `Man` values to `Cis Woman` and `Cis Man`,
+respectively, and maps `Non-binary` to `Non-binary/Genderqueer`.
+
 Foreign keys, unique constraints, and CHECK constraints enforce the
 relationships and allowed values. The schema does not enforce that only an
 admin can author notes or change status; that permission is enforced by
