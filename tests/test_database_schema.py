@@ -307,14 +307,6 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 {"stage": stage, "id": stage_application},
             )
 
-        self.connection.execute(
-            text(
-                "UPDATE applications SET current_stage = "
-                "'Application Form Submitted' WHERE id = :id"
-            ),
-            {"id": application_id},
-        )
-
     def test_applications_store_nullable_eligibility_fields(self):
         user_id, cohort_id = self.create_user(), self.create_cohort()
         application_id = self.create_application(user_id, cohort_id)
