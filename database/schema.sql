@@ -103,7 +103,25 @@ CREATE TABLE applications (
         ),
 
     CONSTRAINT applications_wpm_accuracy_check
-        CHECK (wpm_accuracy IS NULL OR wpm_accuracy BETWEEN 0 AND 100)
+        CHECK (wpm_accuracy IS NULL OR wpm_accuracy BETWEEN 0 AND 100),
+    
+    CONSTRAINT applications_two_references_check
+        CHECK (two_references IN (0, 1)),
+
+    CONSTRAINT applications_freecodecamp_complete_check
+        CHECK (freecodecamp_complete IN (0, 1)),
+
+    CONSTRAINT applications_is_cis_male_check
+        CHECK (is_cis_male IN (0, 1)),
+
+    CONSTRAINT applications_computer_literate_check
+        CHECK (computer_literate IN (0, 1)),
+
+    CONSTRAINT applications_recent_bootcamp_check
+        CHECK (recent_bootcamp IN (0, 1)),
+
+    CONSTRAINT applications_stable_housing_check
+        CHECK (stable_housing IN (0, 1))
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
