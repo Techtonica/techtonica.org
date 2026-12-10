@@ -247,6 +247,9 @@ p {
   color: white;
   text-decoration: none;
 }
+.program-card__title a a#success-container {
+  color: black;
+}
 .program-card__title a:hover {
   text-decoration: underline;
 }
@@ -746,8 +749,7 @@ p {
 }
 
 .icon-text {
-  font-size: 0.7rem;
-  /* Smaller text size */
+  font-size: 0.7rem; /* Smaller text size */
   text-align: center;
   line-height: 1.2;
   margin-top: 0.25rem;
@@ -886,8 +888,7 @@ p#original-template-source {
 }
 
 .videowrapper {
-  max-width: 560px;
-  /* you have to have a size or this method doesn't work */
+  max-width: 560px; /* you have to have a size or this method doesn't work */
   max-height: 315px;
   margin-right: auto;
   margin-left: auto;
@@ -1015,14 +1016,9 @@ p#original-template-source {
   .main-header {
     display: block;
     position: relative;
-<<<<<<< HEAD
-    background: url(../img/three-participants-at-laptops-min.jpg) #0093b5 no-repeat top center;
-=======
     height: auto;
     padding-top: 75%;
-    background: url(../img/three-participants-at-laptops-min.jpg) #0093b5
-      no-repeat top center;
->>>>>>> upstream/develop
+    background: url(../img/three-participants-at-laptops-min.jpg) #0093b5 no-repeat top center;
     -webkit-background-size: contain;
     -moz-background-size: contain;
     -o-background-size: contain;
@@ -1131,8 +1127,7 @@ p#original-template-source {
     margin-top: 5rem;
   }
   .social-link {
-    width: 50px;
-    /* Slightly smaller width for mobile */
+    width: 50px; /* Slightly smaller width for mobile */
   }
   .social-media,
   .hiring {
@@ -1143,8 +1138,7 @@ p#original-template-source {
     width: 3.75rem;
   }
   .icon-text {
-    font-size: 0.6rem;
-    /* Even smaller text for mobile */
+    font-size: 0.6rem; /* Even smaller text for mobile */
   }
 }
 @media (max-width: 560px) {
@@ -1734,6 +1728,284 @@ textarea.invalid {
   width: 100%;
 }
 
+.admin-nav-bar * {
+  margin: 0.5em;
+}
+
+.main-content:has(.admin-container) {
+  margin-top: 0;
+}
+
+.admin-button {
+  font-size: medium;
+  padding: 1em;
+  box-shadow: 0 3px 5px 1px #ccc;
+  border-radius: 5px;
+}
+
+.admin-container {
+  display: flex;
+  flex-direction: column;
+  margin: 3em 0;
+  background-color: #f1f1f1;
+}
+
+.quick-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 3em;
+}
+
+.quick-stats-header {
+  display: flex;
+  justify-content: space-between;
+  min-width: 300px;
+}
+
+.admin-box {
+  flex-grow: 2;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 3px 5px 1px #ccc;
+  margin: 1em;
+  padding: 0.5em 1em;
+}
+
+.quick-stats .admin-box {
+  max-width: 350px;
+}
+
+.quick-stats-percent {
+  font-weight: bold;
+}
+
+.status-overview {
+  display: flex;
+  flex-direction: column;
+}
+
+.attention-overview {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+}
+
+.status-overview-info,
+.recent-applicant-info,
+.attention-overview {
+  margin-bottom: 2em;
+}
+
+.admin-box > label {
+  display: flex;
+  justify-content: space-between;
+}
+
+.admin-subtitle {
+  color: gray;
+}
+
+.attention-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 150px;
+  text-align: center;
+  margin: 20px;
+}
+
+progress {
+  background-color: white;
+  width: 100%;
+  height: 1em;
+  border-radius: 20px;
+  margin-bottom: 2em;
+}
+
+progress::before {
+  position: absolute;
+  width: 30%;
+  text-align: center;
+  font-size: 18px;
+  color: white;
+}
+
+#submitted::-webkit-progress-value {
+  background-color: rgb(155, 225, 255);
+  border-radius: 20px;
+}
+
+#review::-webkit-progress-value {
+  background-color: rgb(252, 237, 140);
+  border-radius: 20px;
+}
+
+#accepted::-webkit-progress-value {
+  background-color: rgb(155, 255, 180);
+  border-radius: 20px;
+}
+
+#rejected::-webkit-progress-value {
+  background-color: rgb(252, 202, 211);
+  border-radius: 20px;
+}
+
+progress::-webkit-progress-bar {
+  background-color: gray;
+  border-radius: 20px;
+}
+
+.recent-applicants-container {
+  overflow-x: auto;
+}
+
+.recent-applicants {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.recent-applicants td {
+  border-width: 2px 0 0 0;
+  border-color: rgb(228, 228, 228);
+  border-style: solid;
+  border-collapse: collapse;
+  padding: 2em 2em;
+}
+
+.recent-applicants th {
+  text-align: left;
+  color: gray;
+  padding: 2em 2em;
+}
+
+.status {
+  padding: 0.5em;
+  border-radius: 50px;
+  text-align: center;
+  font-weight: bold;
+  width: fit-content;
+}
+
+#review-text,
+#applicant-action {
+  color: rgb(204, 150, 0);
+  background-color: rgb(252, 237, 140);
+}
+
+#submitted-text {
+  color: rgb(0, 58, 108);
+  background-color: rgb(155, 225, 255);
+}
+
+#accepted-text {
+  color: rgb(0, 98, 24);
+  background-color: rgb(155, 255, 180);
+}
+
+#rejected-text,
+#admin-action {
+  color: rgb(138, 0, 25);
+  background-color: rgb(252, 202, 211);
+}
+
+#admin-action,
+#applicant-action {
+  padding: 5px;
+  border-radius: 10px;
+}
+
+/* All Applications */
+.all-applications-container {
+  overflow-x: auto;
+}
+
+.all-applications-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.all-applications-table th {
+  text-align: left;
+  color: gray;
+  padding: 2em 2em;
+}
+
+.all-applications-table td {
+  border-width: 2px 0 0 0;
+  border-color: rgb(228, 228, 228);
+  border-style: solid;
+  border-collapse: collapse;
+  padding: 2em 2em;
+}
+
+/* Application Filters */
+.application-filters {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 2em 0;
+}
+
+.search-wrapper {
+  position: relative;
+  width: 35%;
+}
+
+.search-icon {
+  position: absolute;
+  left: 1em;
+  top: 50%;
+  transform: translateY(-50%);
+  color: gray;
+  pointer-events: none;
+}
+
+#applicant-search,
+#status-filter {
+  height: 44px;
+  padding: 0 1em;
+  border: 1px solid rgb(228, 228, 228);
+  border-radius: 6px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+#applicant-search {
+  width: 100%;
+  padding-left: 2.8em;
+}
+
+#status-filter {
+  width: 45%;
+  background-color: white;
+  cursor: pointer;
+}
+
+/* All Applications Buttons */
+.all-applications-table .admin-button {
+  font-size: medium;
+  padding: 0.75em 1em;
+  box-shadow: 0 3px 5px 1px #ccc;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  cursor: pointer;
+}
+
+.all-applications-table .admin-button:hover {
+  box-shadow: 0 3px 5px 1px #aaa;
+}
+
+/* Sponsor Page Styling */
+.sponsor-benefit-table {
+  margin-right: auto;
+  margin-left: auto;
+  width: 100%;
+}
+
 .sponsor-benefit-table,
 .sponsor-benefit-table td {
   border: 1px solid #0093b5;
@@ -1760,8 +2032,8 @@ textarea.invalid {
     font-size: 13px;
   }
 }
+/* Blog Posts */
 .blog-row {
-  /* One value drives both the page margins and the gap between text and image */
   --blog-margin: clamp(1rem, 5vw, 4rem);
   display: flex;
   align-items: center;
@@ -1769,26 +2041,31 @@ textarea.invalid {
   gap: var(--blog-margin);
   padding: 2rem var(--blog-margin);
   box-sizing: border-box;
+  flex-wrap: nowrap;
 }
 
-/* Text and image share the space equally, and neither drops below 1/3 */
 .blog-row > .column {
-  flex: 1 1 0;
-  min-width: 33.333%;
+  flex: 1 1 50%; /* Both take up exactly half the space */
+  min-width: 0; /* CRUCIAL: prevents long text from blowing out the flex container */
   width: auto;
   max-width: none;
   box-sizing: border-box;
 }
 
-/* Images fill their column instead of using 40%/85% widths */
 .blog-row > .column img {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
+  object-fit: contain; /* Ensures the image scales down without distortion */
 }
 
-/* Stack on small screens */
+.blog-row > .column h1 {
+  font-size: clamp(1.5rem, 4vw, 3rem); /* Dynamically scales font size based on screen width */
+  margin: 0;
+  line-height: 1.1;
+}
+
 @media (max-width: 768px) {
   .blog-row {
     flex-direction: column;
@@ -1805,12 +2082,36 @@ textarea.invalid {
   margin: 2.5rem 0 1rem;
 }
 
+.blog-post {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1.5rem 3rem;
+  box-sizing: border-box;
+}
+
+.blog-post__header,
+.blog-post__body {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.blog-post__hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.5rem 0;
+}
+
+.blog-post .blog-post__meta {
+  font-size: 0.875rem;
+}
+
 @media (max-width: 768px) {
   .blog-post {
-    --post-margin: 1.25rem; /* one gutter for title, meta, and body */
+    --post-margin: 2rem;
     padding: 1.5rem var(--post-margin) 3rem;
   }
-  /* Title and byline: same left edge as the body text */
   .blog-post .blog-post__header {
     max-width: none;
     margin: 0 0 1.25rem;
@@ -1830,11 +2131,10 @@ textarea.invalid {
     font-size: 0.875rem;
     color: #6b6b6b;
   }
-  /* Hero: edge to edge, natural aspect ratio */
   .blog-post .blog-post__hero {
     max-width: none;
     width: auto;
-    margin: 0 calc(var(--post-margin) * -1) 1.75rem;
+    margin: 0 calc(var(--post-margin) * -1) 2rem;
   }
   .blog-post .blog-post__hero img {
     display: block;
@@ -1843,7 +2143,6 @@ textarea.invalid {
     height: auto;
     border-radius: 0;
   }
-  /* Body */
   .blog-post .blog-post__body {
     max-width: none;
     margin: 0;
@@ -1858,6 +2157,49 @@ textarea.invalid {
     font-size: 1.4rem;
     line-height: 1.3;
     margin: 2rem 0 0.75rem;
+  }
+}
+/* Each participant: side-by-side on wide screens */
+.participant {
+  display: block;
+  margin: 3rem 0;
+}
+
+.participant::after {
+  content: "";
+  display: table;
+  clear: both; /* Prevents the container from collapsing */
+}
+
+/* Image floats to the left */
+.participant__media {
+  display: inline;
+  float: left;
+  width: 45%; /* Takes up just under half the screen */
+  margin: 0 2rem 1rem 0; /* Space to the right and bottom */
+}
+
+.participant__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Text flows naturally next to and below the image */
+.participant__text {
+  display: block;
+}
+
+/* Narrow windows/mobile: stack, image between text */
+@media (max-width: 900px) {
+  .participant {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .participant__media,
+  .participant__text {
+    flex: 1 1 auto;
+    width: 100%;
   }
 }
 
