@@ -44,7 +44,7 @@ VALUES
         TRUE,
         TRUE,
         'Non-binary/Genderqueer',
-        NULL,
+        FALSE,
         TRUE,
         FALSE,
         TRUE
@@ -62,7 +62,7 @@ VALUES
         TRUE,
         FALSE,
         'Cis Woman',
-        NULL,
+        FALSE,
         TRUE,
         FALSE,
         TRUE
@@ -80,7 +80,7 @@ VALUES
         FALSE,
         FALSE,
         'Cis Woman',
-        NULL,
+        FALSE,
         FALSE,
         TRUE,
         FALSE
@@ -98,7 +98,7 @@ VALUES
         FALSE,
         FALSE,
         'Non-binary/Genderqueer',
-        NULL,
+        FALSE,
         TRUE,
         FALSE,
         TRUE
@@ -116,7 +116,7 @@ VALUES
         FALSE,
         FALSE,
         'Cis Man',
-        NULL,
+        TRUE,
         TRUE,
         FALSE,
         TRUE

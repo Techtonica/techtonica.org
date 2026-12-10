@@ -41,16 +41,19 @@ Applicant name and email come from `users`. Eligibility inputs stored on
 `applications` include the supplied `eligibility_score`, plus WPM score and
 accuracy, two-reference completion, FreeCodeCamp completion, gender and
 whether the applicant is cis-male, computer literacy, recent bootcamp
-attendance, and stable housing. Eligibility scores are stored as provided;
-the database does not calculate them. Dashboard totals, status counts, rates,
+attendance, and stable housing. `is_cis_male` is `TRUE` for cis men, `FALSE`
+for applicants who are not cis men, and `NULL` when unknown. The sample values
+match the selected genders. Eligibility scores are stored as provided; the
+database does not calculate them. Dashboard totals, status counts, rates,
 stage counts, and search/filter results are derived from the stored rows;
 they are not separate persisted statistics.
 
 The `gender` column accepts only the options in the application form:
 `Agender/Genderless`, `Genderfluid`, `Cis Man`, `Non-binary/Genderqueer`,
-`Trans Man`, `Trans Woman`, `Cis Woman`, and `Other`. The sample seed maps
-the generic `Woman` and `Man` values to `Cis Woman` and `Cis Man`,
-respectively, and maps `Non-binary` to `Non-binary/Genderqueer`.
+`Trans Man`, `Trans Woman`, `Cis Woman`, and `Other`.
+The seed maps the original generic `Woman` and `Man` values to `Cis Woman`
+and `Cis Man`, respectively, and maps `Non-binary` to
+`Non-binary/Genderqueer`.
 
 Foreign keys, unique constraints, and CHECK constraints enforce the
 relationships and allowed values. The schema does not enforce that only an
