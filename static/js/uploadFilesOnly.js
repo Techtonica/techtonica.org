@@ -24,7 +24,13 @@ async function uploadFilesOnly(endpoint, fileMappings, extraFields = {}) {
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.error || "File upload failed.");
+    const failedFilesMessage = result.failed_files
+      ?.map(({ filename, error }) => `${filename}: ${error}`)
+      .join("\n");
+
+    throw new Error(
+      failedFilesMessage || result.error || "File upload failed."
+    );
   }
 
   return result;
