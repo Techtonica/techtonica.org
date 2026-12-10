@@ -111,12 +111,29 @@ mysql -e "CREATE DATABASE techtonica_schema_test CHARACTER SET utf8mb4;"
 mysql techtonica_schema_test < database/schema.sql
 ```
 
-Set `MYSQL_TEST_URL` to a SQLAlchemy MySQL Connector URL for that database
-using `localhost`, `127.0.0.1`, or `::1`, then run from the repository root:
+The tests read `MYSQL_TEST_URL` from the process environment; they do not
+load it from `.env`. In the same terminal where you will run the tests, export
+a URL using your local MySQL username and password:
+
+```sh
+export MYSQL_TEST_URL="mysql+mysqlconnector://USER:PASSWORD@127.0.0.1/techtonica_schema_test"
+```
+
+Replace `USER` and `PASSWORD` with the credentials you use for the local
+MySQL commands above. If your local MySQL user does not require a password, omit :PASSWORD from the URL. If either contains URL-reserved characters, percent
+encode those characters in the URL. Keep this local URL out of committed
+files.
+
+Then run from the repository root:
 
 ```sh
 python -m unittest discover -s tests -p 'test_database_schema.py' -v
 ```
+
+With the URL set and MySQL available, a complete successful run reports
+`Ran 12 tests` followed by `OK`. If the output says `Ran 0 tests` and
+`OK (skipped=1)`, `MYSQL_TEST_URL` was not available to the test process and
+the integration tests did not run.
 
 The tests require MySQL and an initialized schema; they do not create or drop
 tables. Each test uses a transaction and rolls it back. Seed data is not
