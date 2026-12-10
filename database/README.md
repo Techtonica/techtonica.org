@@ -62,6 +62,45 @@ The seed contains representative dummy users, applications, current stages,
 statuses, eligibility inputs, notes, and initial status-history entries. Do
 not load it into a shared or production database.
 
+## Verify sample counts
+
+On a fresh local database after loading the schema and seed, these queries
+should return the following results:
+
+```sql
+SELECT COUNT(*) AS total_users FROM users;
+```
+
+| total_users |
+| ----------: |
+|           6 |
+
+```sql
+SELECT COUNT(*) AS total_applications FROM applications;
+```
+
+| total_applications |
+| -----------------: |
+|                  5 |
+
+```sql
+SELECT application_status, COUNT(*) AS total
+FROM applications
+GROUP BY application_status
+ORDER BY application_status;
+```
+
+| application_status   | total |
+| -------------------- | ----: |
+| Eligible             |     2 |
+| Ineligible           |     1 |
+| Manual Review Needed |     1 |
+| Pending              |     1 |
+
+The user count includes the seeded admin. Run these on the freshly seeded
+database for these exact totals; additional rows already in the database
+will change the results.
+
 ## Run the integration tests
 
 Create a separate, isolated local test database and initialize it with the
