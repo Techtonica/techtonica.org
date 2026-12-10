@@ -1715,8 +1715,8 @@ textarea.invalid {
 }
 
 .blog-row > .column {
-  flex: 1 1 50%; /* Both take up exactly half the space */
-  min-width: 0; /* CRUCIAL: prevents long text from blowing out the flex container */
+  flex: 1 1 50%;
+  min-width: 0;
   width: auto;
   max-width: none;
   box-sizing: border-box;
@@ -1727,7 +1727,7 @@ textarea.invalid {
   width: 100%;
   max-width: 100%;
   height: auto;
-  object-fit: contain; /* Ensures the image scales down without distortion */
+  object-fit: contain;
 }
 
 .blog-row > .column h1 {
@@ -1735,7 +1735,7 @@ textarea.invalid {
     1.5rem,
     4vw,
     3rem
-  ); /* Dynamically scales font size based on screen width */
+  );
   margin: 0;
   line-height: 1.1;
   text-align: center;
@@ -1845,7 +1845,7 @@ textarea.invalid {
     margin: 2rem 0 0.75rem;
   }
 }
-/* Each participant: side-by-side on wide screens */
+
 .participant {
   display: block;
   margin: 3rem 0;
@@ -1854,15 +1854,14 @@ textarea.invalid {
 .participant::after {
   content: "";
   display: table;
-  clear: both; /* Prevents the container from collapsing */
+  clear: both;
 }
 
-/* Image floats to the left */
 .participant__media {
   display: inline;
   float: left;
-  width: 45%; /* Takes up just under half the screen */
-  margin: 0 2rem 1rem 0; /* Space to the right and bottom */
+  width: 45%;
+  margin: 0 2rem 1rem 0;
 }
 
 .participant__media img {
@@ -1871,12 +1870,10 @@ textarea.invalid {
   height: auto;
 }
 
-/* Text flows naturally next to and below the image */
 .participant__text {
   display: block;
 }
 
-/* Narrow windows/mobile: stack, image between text */
 @media (max-width: 900px) {
   .participant {
     flex-direction: column;
