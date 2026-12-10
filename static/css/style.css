@@ -247,9 +247,6 @@ p {
   color: white;
   text-decoration: none;
 }
-.program-card__title a a#success-container {
-  color: black;
-}
 .program-card__title a:hover {
   text-decoration: underline;
 }
@@ -657,14 +654,6 @@ p {
     margin-left: auto !important;
     margin-right: auto !important;
   }
-}
-
-.eighty-five-percent-width {
-  width: 85%;
-}
-
-.sixty-percent-width {
-  width: 60%;
 }
 
 .forty-percent-width {
