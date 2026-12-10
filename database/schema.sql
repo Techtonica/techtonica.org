@@ -40,6 +40,7 @@ CREATE TABLE applications (
     applicant_id BIGINT UNSIGNED NOT NULL,
     cohort_id BIGINT UNSIGNED NOT NULL,
     submitted_at DATETIME NULL,
+    eligibility_status VARCHAR(32) NOT NULL DEFAULT 'Pending',
     application_status VARCHAR(32) NOT NULL DEFAULT 'Pending',
     pending_action VARCHAR(32) NULL,
     current_stage VARCHAR(64) NULL,
@@ -62,6 +63,7 @@ CREATE TABLE applications (
     UNIQUE KEY applications_applicant_cohort_unique
         (applicant_id, cohort_id),
     KEY applications_status_stage_idx (application_status, current_stage),
+    KEY applications_eligibility_status_idx (eligibility_status),
     KEY applications_submitted_at_idx (submitted_at),
 
     CONSTRAINT applications_applicant_id_foreign
@@ -74,12 +76,19 @@ CREATE TABLE applications (
         CHECK (
             application_status IN (
                 'Pending',
-                'Manual Review Needed',
-                'Eligible',
-                'Ineligible',
                 'Approved',
                 'Prescreen Rejected',
                 'Rejected'
+            )
+        ),
+
+    CONSTRAINT applications_eligibility_status_check
+        CHECK (
+            eligibility_status IN (
+                'Pending',
+                'Eligible',
+                'Ineligible',
+                'Manual Review Needed'
             )
         ),
 
@@ -190,9 +199,6 @@ CREATE TABLE application_status_history (
             old_status IS NULL
             OR old_status IN (
                 'Pending',
-                'Manual Review Needed',
-                'Eligible',
-                'Ineligible',
                 'Approved',
                 'Prescreen Rejected',
                 'Rejected'
@@ -203,9 +209,6 @@ CREATE TABLE application_status_history (
         CHECK (
             new_status IN (
                 'Pending',
-                'Manual Review Needed',
-                'Eligible',
-                'Ineligible',
                 'Approved',
                 'Prescreen Rejected',
                 'Rejected'

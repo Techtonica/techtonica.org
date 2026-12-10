@@ -18,11 +18,14 @@ five InnoDB tables using `utf8mb4`:
 
 ## Application data
 
-`applications.application_status` accepts the Issue #392 reporting terms
-`Pending`, `Manual Review Needed`, `Approved`, `Prescreen Rejected`, and
-`Rejected`, as well as the sample dashboard labels `Eligible` and `Ineligible`.
-The seed uses the sample labels exactly. Pending action is either `admin`,
-`applicant`, or `NULL`.
+`applications.eligibility_status` records the eligibility decision:
+`Pending`, `Eligible`, `Ineligible`, or `Manual Review Needed`.
+`applications.application_status` separately records the application outcome:
+`Pending`, `Approved`, `Prescreen Rejected`, or `Rejected`. Seeded examples pair
+these fields as follows: Pending/Pending, Eligible/Approved,
+Ineligible/Prescreen Rejected, and Manual Review Needed/Rejected.
+`application_status_history` records changes to `application_status` only.
+Pending action is either `admin`, `applicant`, or `NULL`.
 
 `applications.current_stage` stores the workflow step the applicant is
 currently at or awaiting, not the last completed step or a record of all
@@ -97,18 +100,32 @@ SELECT COUNT(*) AS total_applications FROM applications;
 |                  5 |
 
 ```sql
+SELECT eligibility_status, COUNT(*) AS total
+FROM applications
+GROUP BY eligibility_status
+ORDER BY eligibility_status;
+```
+
+| eligibility_status   | total |
+| -------------------- | ----: |
+| Eligible             |     2 |
+| Ineligible           |     1 |
+| Manual Review Needed |     1 |
+| Pending              |     1 |
+
+```sql
 SELECT application_status, COUNT(*) AS total
 FROM applications
 GROUP BY application_status
 ORDER BY application_status;
 ```
 
-| application_status   | total |
-| -------------------- | ----: |
-| Eligible             |     2 |
-| Ineligible           |     1 |
-| Manual Review Needed |     1 |
-| Pending              |     1 |
+| application_status | total |
+| ------------------ | ----: |
+| Approved           |     2 |
+| Pending            |     1 |
+| Prescreen Rejected |     1 |
+| Rejected           |     1 |
 
 The user count includes the seeded admin. Run these on the freshly seeded
 database for these exact totals; additional rows already in the database

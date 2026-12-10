@@ -216,21 +216,23 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         application_id = self.create_application(user_id, cohort_id)
         row = self.connection.execute(
             text(
-                "SELECT application_status, pending_action, current_stage, "
-                "submitted_at, eligibility_score "
+                "SELECT eligibility_status, application_status, "
+                "pending_action, current_stage, submitted_at, "
+                "eligibility_score "
                 "FROM applications WHERE id = :id"
             ),
             {"id": application_id},
         ).one()
         self.assertEqual(
             (
+                row.eligibility_status,
                 row.application_status,
                 row.pending_action,
                 row.current_stage,
                 row.submitted_at,
                 row.eligibility_score,
             ),
-            ("Pending", None, None, None, None),
+            ("Pending", "Pending", None, None, None, None),
         )
 
         invalid_values = (
@@ -238,6 +240,11 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 "application_status",
                 "Unknown",
                 "applications_status_check",
+            ),
+            (
+                "eligibility_status",
+                "Unknown",
+                "applications_eligibility_status_check",
             ),
             ("pending_action", "unknown", "applications_pending_action_check"),
             ("current_stage", "unknown", "applications_stage_check"),
@@ -261,9 +268,6 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         for index, status in enumerate(
             (
                 "Pending",
-                "Manual Review Needed",
-                "Eligible",
-                "Ineligible",
                 "Approved",
                 "Prescreen Rejected",
                 "Rejected",
@@ -282,6 +286,93 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                     "cohort_id": test_cohort,
                     "status": status,
                 },
+            )
+
+        for index, status in enumerate(
+            ("Pending", "Eligible", "Ineligible", "Manual Review Needed")
+        ):
+            test_user = self.create_user(
+                email=f"eligibility-status-{index}@example.test"
+            )
+            test_cohort = self.create_cohort(f"Eligibility Status {index}")
+            self.connection.execute(
+                text(
+                    "INSERT INTO applications "
+                    "(applicant_id, cohort_id, eligibility_status) "
+                    "VALUES (:user_id, :cohort_id, :status)"
+                ),
+                {
+                    "user_id": test_user,
+                    "cohort_id": test_cohort,
+                    "status": status,
+                },
+            )
+
+        invalid_status_fields = (
+            ("application_status", "Eligible"),
+            ("eligibility_status", "Approved"),
+        )
+        for index, (column, status) in enumerate(invalid_status_fields):
+            test_user = self.create_user(
+                email=f"invalid-status-pair-{index}@example.test"
+            )
+            test_cohort = self.create_cohort(f"Invalid Status Pair {index}")
+            constraint = (
+                "applications_status_check"
+                if column == "application_status"
+                else "applications_eligibility_status_check"
+            )
+            self.assert_constraint_error(
+                f"INSERT INTO applications "
+                f"(applicant_id, cohort_id, {column}) "
+                "VALUES (:user_id, :cohort_id, :status)",
+                {
+                    "user_id": test_user,
+                    "cohort_id": test_cohort,
+                    "status": status,
+                },
+                3819,
+                constraint,
+            )
+
+        seed_status_pairs = (
+            ("Eligible", "Approved"),
+            ("Eligible", "Pending"),
+            ("Ineligible", "Prescreen Rejected"),
+            ("Pending", "Pending"),
+            ("Manual Review Needed", "Pending"),
+        )
+        for index, (eligibility_status, application_status) in enumerate(
+            seed_status_pairs
+        ):
+            test_user = self.create_user(
+                email=f"seed-status-pair-{index}@example.test"
+            )
+            test_cohort = self.create_cohort(f"Seed Status Pair {index}")
+            result = self.connection.execute(
+                text(
+                    "INSERT INTO applications "
+                    "(applicant_id, cohort_id, eligibility_status, "
+                    "application_status) "
+                    "VALUES (:user_id, :cohort_id, :eligibility_status, "
+                    ":application_status)"
+                ),
+                {
+                    "user_id": test_user,
+                    "cohort_id": test_cohort,
+                    "eligibility_status": eligibility_status,
+                    "application_status": application_status,
+                },
+            )
+            saved_pair = self.connection.execute(
+                text(
+                    "SELECT eligibility_status, application_status "
+                    "FROM applications WHERE id = :id"
+                ),
+                {"id": result.lastrowid},
+            ).one()
+            self.assertEqual(
+                tuple(saved_pair), (eligibility_status, application_status)
             )
 
         stages = (
@@ -432,7 +523,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         self.assert_constraint_error(
             "INSERT INTO application_status_history "
             "(application_id, new_status, changed_by_user_id) "
-            "VALUES (:application_id, 'unknown', :admin_id)",
+            "VALUES (:application_id, 'Eligible', :admin_id)",
             {"application_id": application_id, "admin_id": admin_id},
             3819,
             "application_status_history_new_check",
