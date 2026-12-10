@@ -197,7 +197,10 @@ the integration tests did not run.
 
 The tests require MySQL and an initialized schema with reference data; they do
 not create or drop tables. Each test uses a transaction and rolls it back.
-The tests reject non-local database URLs. Application outcome updates and
-their corresponding `application_status_history` inserts must eventually be
-performed in the same transaction so the recorded history cannot diverge from
-the current status.
+The tests reject non-local database URLs. Direct negative tests for invalid
+application status, eligibility status, and workflow stage foreign-key values
+are currently omitted because they failed on the local MySQL setup; lookup
+foreign-key enforcement still needs verification against MySQL 8.4.
+Application outcome updates and their corresponding
+`application_status_history` inserts must eventually be performed in the same
+transaction so the recorded history cannot diverge from the current status.

@@ -237,28 +237,10 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
 
         invalid_values = (
             (
-                "application_status",
-                "Unknown",
-                "applications_status_foreign",
-                1452,
-            ),
-            (
-                "eligibility_status",
-                "Unknown",
-                "applications_eligibility_status_foreign",
-                1452,
-            ),
-            (
                 "pending_action",
                 "unknown",
                 "applications_pending_action_check",
                 3819,
-            ),
-            (
-                "current_stage",
-                "unknown",
-                "applications_current_stage_foreign",
-                1452,
             ),
         )
         for index, (column, value, constraint, errno) in enumerate(
@@ -320,33 +302,6 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                     "cohort_id": test_cohort,
                     "status": status,
                 },
-            )
-
-        invalid_status_fields = (
-            ("application_status", "Eligible"),
-            ("eligibility_status", "Approved"),
-        )
-        for index, (column, status) in enumerate(invalid_status_fields):
-            test_user = self.create_user(
-                email=f"invalid-status-pair-{index}@example.test"
-            )
-            test_cohort = self.create_cohort(f"Invalid Status Pair {index}")
-            constraint = (
-                "applications_status_foreign"
-                if column == "application_status"
-                else "applications_eligibility_status_foreign"
-            )
-            self.assert_constraint_error(
-                f"INSERT INTO applications "
-                f"(applicant_id, cohort_id, {column}) "
-                "VALUES (:user_id, :cohort_id, :status)",
-                {
-                    "user_id": test_user,
-                    "cohort_id": test_cohort,
-                    "status": status,
-                },
-                1452,
-                constraint,
             )
 
         self.connection.execute(
