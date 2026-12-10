@@ -19,11 +19,13 @@
 <div class="row row__center blog-row">
   <div class="column">
     {% if post.image %}
-    <img
-    src="{{ url_for('static', filename=post.image) }}"
-    alt="{{ post.image_alt or post.title }}"
-    class="forty-percent-width"
-    />
+    <a href="{{ url_for('render_blog_post', slug=slug) }}">
+      <img
+      src="{{ url_for('static', filename=post.image) }}"
+      alt="{{ post.image_alt or post.title }}"
+      class="forty-percent-width"
+      />
+    </a>
     {% endif %}
   </div>
   <div class="column">

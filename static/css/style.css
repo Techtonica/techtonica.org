@@ -2064,6 +2064,7 @@ progress::-webkit-progress-bar {
   font-size: clamp(1.5rem, 4vw, 3rem); /* Dynamically scales font size based on screen width */
   margin: 0;
   line-height: 1.1;
+  text-align: center;
 }
 
 @media (max-width: 768px) {
@@ -2138,7 +2139,8 @@ progress::-webkit-progress-bar {
   }
   .blog-post .blog-post__hero img {
     display: block;
-    width: 100%;
+    width: 95%;
+    margin: 1.5rem auto;
     max-width: none;
     height: auto;
     border-radius: 0;
