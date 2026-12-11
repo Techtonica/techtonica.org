@@ -1,25 +1,25 @@
-INSERT IGNORE INTO eligibility_statuses (name)
+INSERT IGNORE INTO eligibility_statuses (id, name)
 VALUES
-    ('Pending'),
-    ('Eligible'),
-    ('Ineligible'),
-    ('Manual Review Needed');
+    (1, 'Pending'),
+    (2, 'Eligible'),
+    (3, 'Ineligible'),
+    (4, 'Manual Review Needed');
 
-INSERT IGNORE INTO application_statuses (name)
+INSERT IGNORE INTO application_statuses (id, name)
 VALUES
-    ('Pending'),
-    ('Approved'),
-    ('Prescreen Rejected'),
-    ('Rejected');
+    (1, 'Pending'),
+    (2, 'Approved'),
+    (3, 'Prescreen Rejected'),
+    (4, 'Rejected');
 
-INSERT IGNORE INTO workflow_stages (name)
+INSERT IGNORE INTO workflow_stages (id, name)
 VALUES
-    ('Application Form Submitted'),
-    ('Initial Screening Passed'),
-    ('Application Workshop'),
-    ('Pair Programming with Staff'),
-    ('Take-Home Code Challenge'),
-    ('Staff Interview'),
-    ('Board Interview'),
-    ('Reference Submitted'),
-    ('Financial Conversation');
+    (1, 'Application Form Submitted'),
+    (2, 'Initial Screening Passed'),
+    (3, 'Application Workshop'),
+    (4, 'Pair Programming with Staff'),
+    (5, 'Take-Home Code Challenge'),
+    (6, 'Staff Interview'),
+    (7, 'Board Interview'),
+    (8, 'Reference Submitted'),
+    (9, 'Financial Conversation');
