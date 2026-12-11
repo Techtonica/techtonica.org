@@ -1,7 +1,7 @@
 # Database
 
 The MySQL schema for Issue #977 is in [`schema.sql`](schema.sql). It defines
-eight InnoDB tables using `utf8mb4`:
+nine InnoDB tables using `utf8mb4`:
 
 - `users` stores applicants and admins. Email is unique; roles are `admin` or
   `applicant`.
@@ -11,6 +11,8 @@ eight InnoDB tables using `utf8mb4`:
   the initial labels used by applications and status history. Each has an
   auto-incrementing `id` primary key and a unique `name`; referencing ID
   changes cascade, and deleting a referenced lookup row is restricted.
+- `genders` stores the gender identity choices from the application form. It
+  also uses an auto-incrementing `id` primary key and a unique `name`.
 - `applications` associates one applicant with one cohort. The
   `(applicant_id, cohort_id)` pair is unique, so an applicant can apply to
   multiple cohorts but only once to each cohort.
@@ -25,10 +27,11 @@ eight InnoDB tables using `utf8mb4`:
 `reference_data.sql` supplies the initial values for the lookup tables:
 `Pending`, `Eligible`, `Ineligible`, and `Manual Review Needed` for eligibility;
 `Pending`, `Approved`, `Prescreen Rejected`, and `Rejected` for application
-outcomes; and the nine initial workflow stages listed below. These are starting
-reference values, not finalized business rules. The script uses `INSERT IGNORE`
-so rerunning it does not overwrite existing lookup rows. New lookup values can
-be added without changing the schema.
+outcomes; the nine initial workflow stages listed below; and the gender options
+used by the application form. These are starting reference values, not
+finalized business rules. The script uses `INSERT IGNORE` so rerunning it does
+not overwrite existing lookup rows. New lookup values can be added without
+changing the schema.
 
 `applications.eligibility_status_id` references the eligibility decision:
 `Pending`, `Eligible`, `Ineligible`, or `Manual Review Needed`.
@@ -62,10 +65,12 @@ allows an unsubmitted application.
 
 Applicant name and email come from `users`. Eligibility inputs stored on
 `applications` include the supplied `eligibility_score`, WPM score and
-accuracy, two-reference completion, FreeCodeCamp completion, gender,
-computer literacy, recent bootcamp attendance, and stable housing. Eligibility
-scores are stored as provided; the database does not calculate them. The
-gender column is intentionally flexible and has no hard-coded option list.
+accuracy, two-reference completion, FreeCodeCamp completion, computer literacy,
+recent bootcamp attendance, and stable housing. Eligibility scores are stored
+as provided; the database does not calculate them. The
+`gender_id` column references a choice in `genders`: `Agender/Genderless`,
+`Genderfluid`, `Cis Man`, `Non-binary/Genderqueer`, `Trans Man`, `Trans Woman`,
+`Cis Woman`, or `Other`.
 Dashboard totals, status counts, rates, stage counts, and search/filter results
 are derived from the stored rows; they are not separate persisted statistics.
 

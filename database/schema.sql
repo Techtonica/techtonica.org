@@ -62,6 +62,15 @@ CREATE TABLE workflow_stages (
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE genders (
+    id INT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(64) NOT NULL,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY genders_name_unique (name)
+) ENGINE=InnoDB
+  DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE applications (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     applicant_id BIGINT UNSIGNED NOT NULL,
@@ -76,7 +85,7 @@ CREATE TABLE applications (
     wpm_accuracy DECIMAL(5, 2) NULL,
     two_references BOOLEAN NULL,
     freecodecamp_complete BOOLEAN NULL,
-    gender VARCHAR(100) NULL,
+    gender_id INT NULL,
     computer_literate BOOLEAN NULL,
     recent_bootcamp BOOLEAN NULL,
     stable_housing BOOLEAN NULL,
@@ -97,6 +106,9 @@ CREATE TABLE applications (
 
     KEY applications_current_stage_idx
         (current_stage_id),
+
+    KEY applications_gender_idx
+        (gender_id),
 
     KEY applications_submitted_at_idx
         (submitted_at),
@@ -122,6 +134,12 @@ CREATE TABLE applications (
     CONSTRAINT applications_current_stage_foreign
         FOREIGN KEY (current_stage_id)
         REFERENCES workflow_stages (id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT applications_gender_foreign
+        FOREIGN KEY (gender_id)
+        REFERENCES genders (id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 

@@ -25,7 +25,7 @@ INSERT INTO applications (
     wpm_accuracy,
     two_references,
     freecodecamp_complete,
-    gender,
+    gender_id,
     computer_literate,
     recent_bootcamp,
     stable_housing
@@ -44,7 +44,7 @@ VALUES
         85.00,
         TRUE,
         TRUE,
-        'Non-binary/Genderqueer',
+        4,
         TRUE,
         FALSE,
         TRUE
@@ -62,7 +62,7 @@ VALUES
         82.00,
         TRUE,
         FALSE,
-        'Cis Woman',
+        7,
         TRUE,
         FALSE,
         TRUE
@@ -80,7 +80,7 @@ VALUES
         70.00,
         FALSE,
         FALSE,
-        'Cis Woman',
+        7,
         FALSE,
         TRUE,
         FALSE
@@ -98,7 +98,7 @@ VALUES
         80.00,
         FALSE,
         FALSE,
-        'Non-binary/Genderqueer',
+        4,
         TRUE,
         FALSE,
         TRUE
@@ -116,7 +116,7 @@ VALUES
         78.00,
         FALSE,
         FALSE,
-        'Cis Man',
+        3,
         TRUE,
         FALSE,
         TRUE

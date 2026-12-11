@@ -23,3 +23,14 @@ VALUES
     (7, 'Board Interview'),
     (8, 'Reference Submitted'),
     (9, 'Financial Conversation');
+
+INSERT IGNORE INTO genders (id, name)
+VALUES
+    (1, 'Agender/Genderless'),
+    (2, 'Genderfluid'),
+    (3, 'Cis Man'),
+    (4, 'Non-binary/Genderqueer'),
+    (5, 'Trans Man'),
+    (6, 'Trans Woman'),
+    (7, 'Cis Woman'),
+    (8, 'Other');

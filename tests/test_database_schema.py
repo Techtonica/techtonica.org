@@ -588,26 +588,45 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
     def test_applications_store_nullable_eligibility_fields(self):
         user_id, cohort_id = self.create_user(), self.create_cohort()
         application_id = self.create_application(user_id, cohort_id)
+        expected_genders = (
+            "Agender/Genderless",
+            "Genderfluid",
+            "Cis Man",
+            "Non-binary/Genderqueer",
+            "Trans Man",
+            "Trans Woman",
+            "Cis Woman",
+            "Other",
+        )
+        actual_genders = self.connection.execute(
+            text("SELECT name FROM genders ORDER BY id")
+        ).scalars()
+        self.assertEqual(tuple(actual_genders), expected_genders)
+
         self.connection.execute(
             text(
                 "UPDATE applications SET wpm_score = 55, "
                 "eligibility_score = 90, "
                 "wpm_accuracy = 85.00, two_references = TRUE, "
                 "freecodecamp_complete = TRUE, "
-                "gender = 'Self-described gender', "
+                "gender_id = :gender_id, "
                 "computer_literate = TRUE, recent_bootcamp = FALSE, "
                 "stable_housing = TRUE WHERE id = :id"
             ),
-            {"id": application_id},
+            {
+                "id": application_id,
+                "gender_id": self.lookup_id("genders", "Other"),
+            },
         )
         row = self.connection.execute(
             text(
                 "SELECT eligibility_score, wpm_score, wpm_accuracy, "
                 "two_references, freecodecamp_complete, "
-                "gender, "
+                "genders.name AS gender, "
                 "computer_literate, "
-                "recent_bootcamp, stable_housing "
-                "FROM applications WHERE id = :id"
+                "recent_bootcamp, stable_housing FROM applications "
+                "JOIN genders ON genders.id = applications.gender_id "
+                "WHERE applications.id = :id"
             ),
             {"id": application_id},
         ).one()
@@ -619,11 +638,23 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 85.00,
                 1,
                 1,
-                "Self-described gender",
+                "Other",
                 1,
                 0,
                 1,
             ),
+        )
+        gender_id = self.lookup_id("genders", "Other")
+        self.connection.execute(
+            text("UPDATE genders SET id = id + 100000 WHERE id = :id"),
+            {"id": gender_id},
+        )
+        self.assertEqual(
+            self.connection.execute(
+                text("SELECT gender_id FROM applications WHERE id = :id"),
+                {"id": application_id},
+            ).scalar_one(),
+            gender_id + 100000,
         )
         self.assert_constraint_error(
             "UPDATE applications SET wpm_accuracy = 101 WHERE id = :id",
