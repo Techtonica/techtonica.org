@@ -364,6 +364,9 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             eligible_id,
         )
 
+        # These status pairs reflect the initial lookup values
+        # defined in database/reference_data.sql.
+        # Update these test cases if the reference values change.
         seed_status_pairs = (
             ("Eligible", "Pending"),
             ("Ineligible", "Pending"),
