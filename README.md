@@ -13,6 +13,7 @@ currently hosted on DreamHost.
     - [Install Pre-Commit Hooks](#install-pre-commit-hooks)
     - [Install Requirements](#install-requirements)
     - [Create .env File](#create-env-file)
+    - [Database Setup](#database-setup)
     - [Pre-Commit Hooks Guide](#pre-commit-hooks-guide)
     - [Optional: Installing Prettier Plug-in Locally](#optional-installing-prettier-plug-in-locally)
     - [Running Locally](#running-locally)
@@ -158,6 +159,15 @@ brew install mysql
 Please refer to the information on setting up .env file found in this [GitHub Wiki page](https://github.com/Techtonica/techtonica.org/wiki/Setting-Up-the-.env-File).
 
 For environment variable credentials or general questions on the set up process, Techtonica staff members can be reached through the Techtonica Slack workspace, or you can fill out [this form](https://docs.google.com/forms/d/e/1FAIpQLScjCF6_xzIn-Uht3MDOr1__3YpIYDCTzx80cIE0KVCsPqcYKQ/viewform).
+
+### Database Setup
+
+The database has additional local setup steps beyond installing the project
+requirements. Before running database-backed functionality locally, follow
+the [database setup guide](database/README.md) to start MySQL, create and
+initialize a local database, and optionally load sample data. Use the isolated
+test database instructions in that guide when running database integration
+tests.
 
 ### Pre-Commit Hooks Guide
 
