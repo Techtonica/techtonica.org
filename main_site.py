@@ -12,13 +12,14 @@ import pendulum
 import requests
 from dotenv import find_dotenv, load_dotenv
 from eventbrite import Eventbrite
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for, abort
 from flask_sslify import SSLify
 from pydantic import BaseModel
 from square.client import Client
 
 from dates import generate_application_timeline
 from db_connection import get_db_connection
+from data.blog_posts import BLOG_POSTS
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -245,6 +246,19 @@ def render_testimonials_page():
     Renders the news page from jinja2 template
     """
     return render_template("testimonials.html")
+
+
+@app.route("/blog/")
+def render_blog_page():
+    return render_template("blog.html", posts=BLOG_POSTS)
+
+
+@app.route("/blog/<slug>/")
+def render_blog_post(slug):
+    post = BLOG_POSTS.get(slug)
+    if post is None:
+        abort(404)
+    return render_template(post["template"], post=post)
 
 
 def get_events():
