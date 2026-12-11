@@ -170,8 +170,8 @@ CREATE TABLE application_notes (
 CREATE TABLE application_status_history (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     application_id BIGINT UNSIGNED NOT NULL,
-    old_status VARCHAR(32) NULL,
-    new_status VARCHAR(32) NOT NULL,
+    old_status_id INT UNSIGNED NULL,
+    new_status_id INT UNSIGNED NOT NULL,
     changed_by_user_id BIGINT UNSIGNED NOT NULL,
     changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -185,14 +185,12 @@ CREATE TABLE application_status_history (
         FOREIGN KEY (changed_by_user_id) REFERENCES users (id),
 
     CONSTRAINT application_status_history_old_foreign
-        FOREIGN KEY (old_status)
-        REFERENCES application_statuses (name)
-        ON UPDATE CASCADE
+        FOREIGN KEY (old_status_id)
+        REFERENCES application_statuses (id)
         ON DELETE RESTRICT,
 
     CONSTRAINT application_status_history_new_foreign
-        FOREIGN KEY (new_status)
-        REFERENCES application_statuses (name)
-        ON UPDATE CASCADE
+        FOREIGN KEY (new_status_id)
+        REFERENCES application_statuses (id)
         ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
