@@ -45,16 +45,20 @@ CREATE TABLE eligibility_statuses (
   DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE application_statuses (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(32) NOT NULL,
 
-    PRIMARY KEY (name)
+    PRIMARY KEY (id),
+    UNIQUE KEY (name)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE workflow_stages (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(64) NOT NULL,
 
-    PRIMARY KEY (name)
+    PRIMARY KEY (id),
+    UNIQUE KEY (name)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
