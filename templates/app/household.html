@@ -10,7 +10,13 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
   {% with current_step='app-household' %} {% include
   "components/progress-bar.html" %} {% endwith %}
 
-  <form action="#" method="POST" class="application-form" id="app-form-2">
+  <form
+    action="#"
+    method="POST"
+    enctype="multipart/form-data"
+    class="application-form"
+    id="app-form-2"
+  >
     <fieldset>
       <legend>Applicant & Household Financial Information</legend>
       <div class="radio-wrapper" role="radiogroup">
@@ -162,11 +168,21 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
         >
           Previous
         </button>
-        <button type="button" class="continue-to-app-btn">Next</button>
         <button
           type="button"
+          name="action"
+          value="next"
+          class="continue-to-app-btn"
+          id="household-next-btn"
+        >
+          Next
+        </button>
+        <button
+          type="button"
+          name="action"
+          value="save"
           class="save-btn"
-          onclick="window.location.href = '/'"
+          id="household-save-btn"
         >
           Save
         </button>
@@ -174,6 +190,7 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
     </fieldset>
   </form>
 </section>
+<script src="{{ url_for('static', filename='js/uploadFilesOnly.js') }}"></script>
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
@@ -182,5 +199,81 @@ Techtonica Application {% endblock title %} {% block extra_stylesheets %}
     };
   });
 </script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const saveButton = document.getElementById("household-save-btn");
+    const nextButton = document.getElementById("household-next-btn");
+
+    if (!saveButton || !nextButton) return;
+
+    let isUploading = false;
+
+    async function uploadDocuments(event, destination) {
+      event.preventDefault();
+
+      if (isUploading) return;
+
+      if (destination === "/app-questionnaire") {
+        const form = document.getElementById("app-form-2");
+        let isValid = true;
+
+        form.querySelectorAll("[required]").forEach((field) => {
+          if (
+            !validateFieldByType(
+              field,
+              field.dataset.validation || field.type
+            )
+          ) {
+            markInvalid(field);
+            isValid = false;
+          } else {
+            clearValidation(field);
+          }
+        });
+
+        if (!isValid) {
+          alert("Please complete all required fields.");
+          return;
+        }
+      }
+
+      isUploading = true;
+      saveButton.disabled = true;
+      nextButton.disabled = true;
+
+      try {
+        await uploadFilesOnly("/upload-household-files", [
+          {
+            inputId: "income-verification-docs",
+            fieldName: "income-verification-docs",
+          },
+          {
+            inputId: "net-worth-docs",
+            fieldName: "net-worth-docs",
+          },
+        ]);
+
+        alert("Your documents were uploaded successfully.");
+        window.location.href = destination;
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        isUploading = false;
+        saveButton.disabled = false;
+        nextButton.disabled = false;
+      }
+    }
+
+    saveButton.addEventListener("click", function (event) {
+      uploadDocuments(event, "/");
+    });
+
+    nextButton.addEventListener("click", function (event) {
+      uploadDocuments(event, "/app-questionnaire");
+    });
+  });
+</script>
+
 
 {% endblock content %}
