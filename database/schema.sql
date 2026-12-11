@@ -36,29 +36,29 @@ CREATE TABLE cohorts (
   DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE eligibility_statuses (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(32) NOT NULL,
+    id INT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
 
     PRIMARY KEY (id),
-    UNIQUE KEY (name)
+    UNIQUE KEY eligibility_statuses_name_unique (name)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE application_statuses (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    name VARCHAR(32) NOT NULL,
+    id INT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL,
 
     PRIMARY KEY (id),
-    UNIQUE KEY (name)
+    UNIQUE KEY application_statuses_name_unique (name)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE workflow_stages (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id INT NOT NULL AUTO_INCREMENT,
     name VARCHAR(64) NOT NULL,
 
     PRIMARY KEY (id),
-    UNIQUE KEY (name)
+    UNIQUE KEY workflow_stages_name_unique (name)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4;
 
@@ -67,10 +67,10 @@ CREATE TABLE applications (
     applicant_id BIGINT UNSIGNED NOT NULL,
     cohort_id BIGINT UNSIGNED NOT NULL,
     submitted_at DATETIME NULL,
-    eligibility_status VARCHAR(32) NOT NULL DEFAULT 'Pending',
-    application_status VARCHAR(32) NOT NULL DEFAULT 'Pending',
+    eligibility_status_id INT NOT NULL DEFAULT 1,
+    application_status_id INT NOT NULL DEFAULT 1,
     pending_action VARCHAR(32) NULL,
-    current_stage VARCHAR(64) NULL,
+    current_stage_id INT NULL,
     eligibility_score DECIMAL(5, 2) NULL,
     wpm_score SMALLINT UNSIGNED NULL,
     wpm_accuracy DECIMAL(5, 2) NULL,
@@ -88,9 +88,18 @@ CREATE TABLE applications (
 
     UNIQUE KEY applications_applicant_cohort_unique
         (applicant_id, cohort_id),
-    KEY applications_status_stage_idx (application_status, current_stage),
-    KEY applications_eligibility_status_idx (eligibility_status),
-    KEY applications_submitted_at_idx (submitted_at),
+
+    KEY applications_status_stage_idx
+        (application_status_id, current_stage_id),
+
+    KEY applications_eligibility_status_idx
+        (eligibility_status_id),
+
+    KEY applications_current_stage_idx
+        (current_stage_id),
+
+    KEY applications_submitted_at_idx
+        (submitted_at),
 
     CONSTRAINT applications_applicant_id_foreign
         FOREIGN KEY (applicant_id) REFERENCES users (id),
@@ -99,20 +108,20 @@ CREATE TABLE applications (
         FOREIGN KEY (cohort_id) REFERENCES cohorts (id),
 
     CONSTRAINT applications_status_foreign
-        FOREIGN KEY (application_status)
-        REFERENCES application_statuses (name)
+        FOREIGN KEY (application_status_id)
+        REFERENCES application_statuses (id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
     CONSTRAINT applications_eligibility_status_foreign
-        FOREIGN KEY (eligibility_status)
-        REFERENCES eligibility_statuses (name)
+        FOREIGN KEY (eligibility_status_id)
+        REFERENCES eligibility_statuses (id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
     CONSTRAINT applications_current_stage_foreign
-        FOREIGN KEY (current_stage)
-        REFERENCES workflow_stages (name)
+        FOREIGN KEY (current_stage_id)
+        REFERENCES workflow_stages (id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
@@ -121,7 +130,7 @@ CREATE TABLE applications (
 
     CONSTRAINT applications_wpm_accuracy_check
         CHECK (wpm_accuracy IS NULL OR wpm_accuracy BETWEEN 0 AND 100),
-    
+
     CONSTRAINT applications_two_references_check
         CHECK (two_references IN (0, 1)),
 
@@ -170,8 +179,8 @@ CREATE TABLE application_notes (
 CREATE TABLE application_status_history (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     application_id BIGINT UNSIGNED NOT NULL,
-    old_status_id INT UNSIGNED NULL,
-    new_status_id INT UNSIGNED NOT NULL,
+    old_status_id INT NULL,
+    new_status_id INT NOT NULL,
     changed_by_user_id BIGINT UNSIGNED NOT NULL,
     changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -187,10 +196,12 @@ CREATE TABLE application_status_history (
     CONSTRAINT application_status_history_old_foreign
         FOREIGN KEY (old_status_id)
         REFERENCES application_statuses (id)
+        ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
     CONSTRAINT application_status_history_new_foreign
         FOREIGN KEY (new_status_id)
         REFERENCES application_statuses (id)
+        ON UPDATE CASCADE
         ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

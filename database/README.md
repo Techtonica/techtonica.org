@@ -8,10 +8,9 @@ eight InnoDB tables using `utf8mb4`:
 - `cohorts` stores unique cohort names and optional start/end dates. If both
   dates are set, the end date cannot be earlier than the start date.
 - `eligibility_statuses`, `application_statuses`, and `workflow_stages` store
-  the initial labels used by applications and status history. Each uses
-  `name` as its primary key; `ON UPDATE CASCADE` keeps references in sync when
-  a label is renamed, and `ON DELETE RESTRICT` prevents deleting labels that
-  are in use.
+  the initial labels used by applications and status history. Each has an
+  auto-incrementing `id` primary key and a unique `name`; referencing ID
+  changes cascade, and deleting a referenced lookup row is restricted.
 - `applications` associates one applicant with one cohort. The
   `(applicant_id, cohort_id)` pair is unique, so an applicant can apply to
   multiple cohorts but only once to each cohort.
@@ -31,21 +30,25 @@ reference values, not finalized business rules. The script uses `INSERT IGNORE`
 so rerunning it does not overwrite existing lookup rows. New lookup values can
 be added without changing the schema.
 
-`applications.eligibility_status` references the eligibility decision:
+`applications.eligibility_status_id` references the eligibility decision:
 `Pending`, `Eligible`, `Ineligible`, or `Manual Review Needed`.
-`applications.application_status` separately references the outcome:
+`applications.application_status_id` separately references the outcome:
 `Pending`, `Approved`, `Prescreen Rejected`, or `Rejected`. The original sample
 data supplies eligibility results but not application outcomes, so all five
 sample outcomes remain `Pending`. Eligibility and outcome values can be
 changed independently.
-`application_status_history` references `application_statuses` and records
-changes to `application_status` only. Renaming a lookup label cascades to its
-application and history references.
+Both status columns store lookup IDs, not labels. Their default value is ID `1`,
+which `reference_data.sql` assigns to `Pending`; initialize reference data
+before inserting applications. `application_status_history.old_status_id` and
+`new_status_id` reference `application_statuses` and record application
+outcome changes only. Renaming a lookup `name` does not change its ID or the
+referencing rows.
 Pending action is either `admin`, `applicant`, or `NULL`.
 
-`applications.current_stage` stores the workflow step the applicant is
-currently at or awaiting, not the last completed step or a record of all
-milestones reached. `NULL` means that no workflow stage has been assigned.
+`applications.current_stage_id` stores the ID of the workflow step the
+applicant is currently at or awaiting, not the last completed step or a record
+of all milestones reached. `NULL` means that no workflow stage has been
+assigned.
 The initial values in `workflow_stages` are
 `Application Form Submitted`, `Initial Screening Passed`,
 `Application Workshop`, `Pair Programming with Staff`,
@@ -53,7 +56,8 @@ The initial values in `workflow_stages` are
 `Reference Submitted`, and `Financial Conversation`. The seed's sample stages
 are illustrative assignments based on the existing admin notes; the original
 dummy JSON does not include stage information. Dashboard stage counts are
-derived by grouping applications by this column. A `NULL` `submitted_at`
+derived by grouping applications by this column and joining to
+`workflow_stages`. A `NULL` `submitted_at`
 allows an unsubmitted application.
 
 Applicant name and email come from `users`. Eligibility inputs stored on
@@ -72,9 +76,21 @@ application logic.
 
 ## Initialize a local database
 
-Use MySQL 8.0.16 or later so CHECK constraints are enforced. From the
-repository root, create a local development database and apply the schema,
-reference data, and then the optional dummy seed data in this order:
+Use MySQL 8.0.16 or later so CHECK constraints are enforced. First start the
+local MySQL server using the service name and startup method for your
+installation. For example:
+
+```sh
+# macOS with Homebrew
+brew services start mysql
+
+# Linux with systemd
+sudo systemctl start mysql
+```
+
+Once the server is running, from the repository root create a local development
+database and apply the schema, reference data, and then the optional dummy seed
+data in this order:
 
 ```sh
 mysql -e "CREATE DATABASE techtonica_dev CHARACTER SET utf8mb4;"
@@ -87,6 +103,9 @@ These instructions initialize a fresh database; no migration for an existing
 schema is included in this work.
 
 `reference_data.sql` supplies required lookup values and is safe to rerun.
+It assigns the `Pending` rows ID `1`, which the schema uses as the default for
+both application status IDs. Do not change those reserved IDs without also
+updating the defaults in `schema.sql`.
 `seed.sql` supplies representative dummy users, applications, current stages,
 eligibility inputs, notes, and initial status-history entries. Never load the
 dummy seed into a shared or production database. Shared databases should
@@ -114,10 +133,12 @@ SELECT COUNT(*) AS total_applications FROM applications;
 |                  5 |
 
 ```sql
-SELECT eligibility_status, COUNT(*) AS total
+SELECT statuses.name AS eligibility_status, COUNT(*) AS total
 FROM applications
-GROUP BY eligibility_status
-ORDER BY eligibility_status;
+JOIN eligibility_statuses AS statuses
+    ON statuses.id = applications.eligibility_status_id
+GROUP BY statuses.id, statuses.name
+ORDER BY statuses.name;
 ```
 
 | eligibility_status   | total |
@@ -128,10 +149,12 @@ ORDER BY eligibility_status;
 | Pending              |     1 |
 
 ```sql
-SELECT application_status, COUNT(*) AS total
+SELECT statuses.name AS application_status, COUNT(*) AS total
 FROM applications
-GROUP BY application_status
-ORDER BY application_status;
+JOIN application_statuses AS statuses
+    ON statuses.id = applications.application_status_id
+GROUP BY statuses.id, statuses.name
+ORDER BY statuses.name;
 ```
 
 | application_status | total |
@@ -145,10 +168,12 @@ will change the results.
 To see how many applications are currently at each assigned workflow stage:
 
 ```sql
-SELECT current_stage, COUNT(*) AS total
+SELECT stages.name AS current_stage, COUNT(*) AS total
 FROM applications
-GROUP BY current_stage
-ORDER BY current_stage;
+LEFT JOIN workflow_stages AS stages
+    ON stages.id = applications.current_stage_id
+GROUP BY stages.id, stages.name
+ORDER BY stages.name;
 ```
 
 For the seed data, this returns:

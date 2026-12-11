@@ -77,6 +77,12 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         )
         return result.lastrowid
 
+    def lookup_id(self, table, name):
+        return self.connection.execute(
+            text(f"SELECT id FROM {table} WHERE name = :name"),
+            {"name": name},
+        ).scalar_one()
+
     def create_note(
         self, application_id, author_user_id, note_type="admin_note"
     ):
@@ -216,10 +222,20 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         application_id = self.create_application(user_id, cohort_id)
         row = self.connection.execute(
             text(
-                "SELECT eligibility_status, application_status, "
-                "pending_action, current_stage, submitted_at, "
-                "eligibility_score "
-                "FROM applications WHERE id = :id"
+                "SELECT eligibility_statuses.name AS eligibility_status, "
+                "application_statuses.name AS application_status, "
+                "pending_action, workflow_stages.name AS current_stage, "
+                "submitted_at, eligibility_score "
+                "FROM applications "
+                "JOIN eligibility_statuses "
+                "ON eligibility_statuses.id = "
+                "applications.eligibility_status_id "
+                "JOIN application_statuses "
+                "ON application_statuses.id = "
+                "applications.application_status_id "
+                "LEFT JOIN workflow_stages "
+                "ON workflow_stages.id = applications.current_stage_id "
+                "WHERE applications.id = :id"
             ),
             {"id": application_id},
         ).one()
@@ -274,13 +290,15 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             self.connection.execute(
                 text(
                     "INSERT INTO applications "
-                    "(applicant_id, cohort_id, application_status) "
-                    "VALUES (:user_id, :cohort_id, :status)"
+                    "(applicant_id, cohort_id, application_status_id) "
+                    "VALUES (:user_id, :cohort_id, :status_id)"
                 ),
                 {
                     "user_id": test_user,
                     "cohort_id": test_cohort,
-                    "status": status,
+                    "status_id": self.lookup_id(
+                        "application_statuses", status
+                    ),
                 },
             )
 
@@ -294,49 +312,56 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             self.connection.execute(
                 text(
                     "INSERT INTO applications "
-                    "(applicant_id, cohort_id, eligibility_status) "
-                    "VALUES (:user_id, :cohort_id, :status)"
+                    "(applicant_id, cohort_id, eligibility_status_id) "
+                    "VALUES (:user_id, :cohort_id, :status_id)"
                 ),
                 {
                     "user_id": test_user,
                     "cohort_id": test_cohort,
-                    "status": status,
+                    "status_id": self.lookup_id(
+                        "eligibility_statuses", status
+                    ),
                 },
             )
 
+        eligible_id = self.lookup_id("eligibility_statuses", "Eligible")
+        pending_application_status_id = self.lookup_id(
+            "application_statuses", "Pending"
+        )
         self.connection.execute(
             text(
-                "UPDATE applications SET eligibility_status = 'Eligible' "
+                "UPDATE applications SET eligibility_status_id = :status_id "
                 "WHERE id = :id"
             ),
-            {"id": application_id},
+            {"id": application_id, "status_id": eligible_id},
         )
         self.assertEqual(
             self.connection.execute(
                 text(
-                    "SELECT application_status FROM applications "
+                    "SELECT application_status_id FROM applications "
                     "WHERE id = :id"
                 ),
                 {"id": application_id},
             ).scalar_one(),
-            "Pending",
+            pending_application_status_id,
         )
+        approved_id = self.lookup_id("application_statuses", "Approved")
         self.connection.execute(
             text(
-                "UPDATE applications SET application_status = 'Approved' "
+                "UPDATE applications SET application_status_id = :status_id "
                 "WHERE id = :id"
             ),
-            {"id": application_id},
+            {"id": application_id, "status_id": approved_id},
         )
         self.assertEqual(
             self.connection.execute(
                 text(
-                    "SELECT eligibility_status FROM applications "
+                    "SELECT eligibility_status_id FROM applications "
                     "WHERE id = :id"
                 ),
                 {"id": application_id},
             ).scalar_one(),
-            "Eligible",
+            eligible_id,
         )
 
         seed_status_pairs = (
@@ -355,22 +380,34 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             result = self.connection.execute(
                 text(
                     "INSERT INTO applications "
-                    "(applicant_id, cohort_id, eligibility_status, "
-                    "application_status) "
-                    "VALUES (:user_id, :cohort_id, :eligibility_status, "
-                    ":application_status)"
+                    "(applicant_id, cohort_id, eligibility_status_id, "
+                    "application_status_id) "
+                    "VALUES (:user_id, :cohort_id, :eligibility_status_id, "
+                    ":application_status_id)"
                 ),
                 {
                     "user_id": test_user,
                     "cohort_id": test_cohort,
-                    "eligibility_status": eligibility_status,
-                    "application_status": application_status,
+                    "eligibility_status_id": self.lookup_id(
+                        "eligibility_statuses", eligibility_status
+                    ),
+                    "application_status_id": self.lookup_id(
+                        "application_statuses", application_status
+                    ),
                 },
             )
             saved_pair = self.connection.execute(
                 text(
-                    "SELECT eligibility_status, application_status "
-                    "FROM applications WHERE id = :id"
+                    "SELECT eligibility_statuses.name, "
+                    "application_statuses.name "
+                    "FROM applications "
+                    "JOIN eligibility_statuses "
+                    "ON eligibility_statuses.id = "
+                    "applications.eligibility_status_id "
+                    "JOIN application_statuses "
+                    "ON application_statuses.id = "
+                    "applications.application_status_id "
+                    "WHERE applications.id = :id"
                 ),
                 {"id": result.lastrowid},
             ).one()
@@ -396,6 +433,15 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 "VALUES ('Custom Workflow Stage')"
             )
         )
+        custom_eligibility_id = self.lookup_id(
+            "eligibility_statuses", "Custom Eligibility Review"
+        )
+        custom_status_id = self.lookup_id(
+            "application_statuses", "Custom Application Outcome"
+        )
+        custom_stage_id = self.lookup_id(
+            "workflow_stages", "Custom Workflow Stage"
+        )
         custom_user = self.create_user(email="custom-stage@example.test")
         custom_cohort = self.create_cohort("Custom Stage Cohort")
         custom_application_id = self.create_application(
@@ -404,31 +450,22 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         self.connection.execute(
             text(
                 "UPDATE applications SET "
-                "eligibility_status = 'Custom Eligibility Review', "
-                "application_status = 'Custom Application Outcome', "
-                "current_stage = 'Custom Workflow Stage' "
+                "eligibility_status_id = :eligibility_status_id, "
+                "application_status_id = :application_status_id, "
+                "current_stage_id = :current_stage_id "
                 "WHERE id = :id"
             ),
-            {"id": custom_application_id},
-        )
-        self.connection.execute(
-            text(
-                "UPDATE workflow_stages "
-                "SET name = 'Renamed Workflow Stage' "
-                "WHERE name = 'Custom Workflow Stage'"
-            )
-        )
-        self.connection.execute(
-            text(
-                "UPDATE eligibility_statuses "
-                "SET name = 'Renamed Eligibility Review' "
-                "WHERE name = 'Custom Eligibility Review'"
-            )
+            {
+                "id": custom_application_id,
+                "eligibility_status_id": custom_eligibility_id,
+                "application_status_id": custom_status_id,
+                "current_stage_id": custom_stage_id,
+            },
         )
         for table, label, constraint in (
             (
                 "eligibility_statuses",
-                "Renamed Eligibility Review",
+                "Custom Eligibility Review",
                 "applications_eligibility_status_foreign",
             ),
             (
@@ -438,7 +475,7 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             ),
             (
                 "workflow_stages",
-                "Renamed Workflow Stage",
+                "Custom Workflow Stage",
                 "applications_current_stage_foreign",
             ),
         ):
@@ -448,48 +485,79 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
                 1451,
                 constraint,
             )
+
+        for table, original_id in (
+            ("eligibility_statuses", custom_eligibility_id),
+            ("application_statuses", custom_status_id),
+            ("workflow_stages", custom_stage_id),
+        ):
+            self.connection.execute(
+                text(f"UPDATE {table} SET id = id + 100000 WHERE id = :id"),
+                {"id": original_id},
+            )
+        updated_eligibility_id = custom_eligibility_id + 100000
+        updated_status_id = custom_status_id + 100000
+        updated_stage_id = custom_stage_id + 100000
+        self.assertEqual(
+            tuple(
+                self.connection.execute(
+                    text(
+                        "SELECT eligibility_status_id, application_status_id, "
+                        "current_stage_id FROM applications WHERE id = :id"
+                    ),
+                    {"id": custom_application_id},
+                ).one()
+            ),
+            (
+                updated_eligibility_id,
+                updated_status_id,
+                updated_stage_id,
+            ),
+        )
+
         admin_id = self.create_user(
             role="admin", email="custom-status-admin@example.test"
         )
         self.connection.execute(
             text(
                 "INSERT INTO application_status_history "
-                "(application_id, new_status, changed_by_user_id) "
-                "VALUES (:application_id, 'Custom Application Outcome', "
-                ":admin_id)"
+                "(application_id, new_status_id, changed_by_user_id) "
+                "VALUES (:application_id, :status_id, :admin_id)"
             ),
-            {"application_id": custom_application_id, "admin_id": admin_id},
+            {
+                "application_id": custom_application_id,
+                "status_id": updated_status_id,
+                "admin_id": admin_id,
+            },
         )
         self.connection.execute(
             text(
-                "UPDATE application_statuses "
-                "SET name = 'Renamed Application Outcome' "
-                "WHERE name = 'Custom Application Outcome'"
-            )
-        )
-        renamed_values = self.connection.execute(
-            text(
-                "SELECT eligibility_status, application_status, "
-                "current_stage FROM applications WHERE id = :id"
+                "UPDATE application_statuses SET id = id + 100000 "
+                "WHERE id = :id"
             ),
-            {"id": custom_application_id},
-        ).one()
+            {"id": updated_status_id},
+        )
+        cascaded_status_id = updated_status_id + 100000
         self.assertEqual(
-            tuple(renamed_values),
-            (
-                "Renamed Eligibility Review",
-                "Renamed Application Outcome",
-                "Renamed Workflow Stage",
-            ),
+            self.connection.execute(
+                text(
+                    "SELECT application_status_id FROM applications "
+                    "WHERE id = :id"
+                ),
+                {"id": custom_application_id},
+            ).scalar_one(),
+            cascaded_status_id,
         )
-        history_status = self.connection.execute(
-            text(
-                "SELECT new_status FROM application_status_history "
-                "WHERE application_id = :id"
-            ),
-            {"id": custom_application_id},
-        ).scalar_one()
-        self.assertEqual(history_status, "Renamed Application Outcome")
+        self.assertEqual(
+            self.connection.execute(
+                text(
+                    "SELECT new_status_id FROM application_status_history "
+                    "WHERE application_id = :id"
+                ),
+                {"id": custom_application_id},
+            ).scalar_one(),
+            cascaded_status_id,
+        )
 
         stages = (
             "Application Form Submitted",
@@ -508,10 +576,13 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             stage_application = self.create_application(test_user, test_cohort)
             self.connection.execute(
                 text(
-                    "UPDATE applications SET current_stage = :stage "
+                    "UPDATE applications SET current_stage_id = :stage_id "
                     "WHERE id = :id"
                 ),
-                {"stage": stage, "id": stage_application},
+                {
+                    "stage_id": self.lookup_id("workflow_stages", stage),
+                    "id": stage_application,
+                },
             )
 
     def test_applications_store_nullable_eligibility_fields(self):
@@ -627,39 +698,63 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
         applicant_id = self.create_user(email="applicant@example.test")
         cohort_id = self.create_cohort()
         application_id = self.create_application(applicant_id, cohort_id)
+        pending_status_id = self.lookup_id("application_statuses", "Pending")
+        approved_status_id = self.lookup_id("application_statuses", "Approved")
         result = self.connection.execute(
             text(
                 "INSERT INTO application_status_history "
-                "(application_id, old_status, new_status, changed_by_user_id) "
-                "VALUES (:application_id, 'Pending', 'Approved', :admin_id)"
+                "(application_id, old_status_id, new_status_id, "
+                "changed_by_user_id) "
+                "VALUES (:application_id, :old_status_id, :new_status_id, "
+                ":admin_id)"
             ),
-            {"application_id": application_id, "admin_id": admin_id},
+            {
+                "application_id": application_id,
+                "old_status_id": pending_status_id,
+                "new_status_id": approved_status_id,
+                "admin_id": admin_id,
+            },
         )
         row = self.connection.execute(
             text(
-                "SELECT old_status, new_status, changed_by_user_id, "
+                "SELECT old_status_id, new_status_id, changed_by_user_id, "
                 "changed_at FROM application_status_history WHERE id = :id"
             ),
             {"id": result.lastrowid},
         ).one()
         self.assertEqual(
-            (row.old_status, row.new_status, row.changed_by_user_id),
-            ("Pending", "Approved", admin_id),
+            (
+                row.old_status_id,
+                row.new_status_id,
+                row.changed_by_user_id,
+            ),
+            (pending_status_id, approved_status_id, admin_id),
         )
         self.assertIsNotNone(row.changed_at)
         self.assert_constraint_error(
             "INSERT INTO application_status_history "
-            "(application_id, new_status, changed_by_user_id) "
-            "VALUES (:application_id, 'Eligible', :admin_id)",
-            {"application_id": application_id, "admin_id": admin_id},
+            "(application_id, new_status_id, changed_by_user_id) "
+            "VALUES (:application_id, :status_id, :admin_id)",
+            {
+                "application_id": application_id,
+                "status_id": 999999,
+                "admin_id": admin_id,
+            },
             1452,
             "application_status_history_new_foreign",
         )
         self.assert_constraint_error(
             "INSERT INTO application_status_history "
-            "(application_id, old_status, new_status, changed_by_user_id) "
-            "VALUES (:application_id, 'Eligible', 'Pending', :admin_id)",
-            {"application_id": application_id, "admin_id": admin_id},
+            "(application_id, old_status_id, new_status_id, "
+            "changed_by_user_id) "
+            "VALUES (:application_id, :old_status_id, :new_status_id, "
+            ":admin_id)",
+            {
+                "application_id": application_id,
+                "old_status_id": 999999,
+                "new_status_id": pending_status_id,
+                "admin_id": admin_id,
+            },
             1452,
             "application_status_history_old_foreign",
         )
@@ -676,7 +771,9 @@ class DatabaseSchemaIntegrationTests(unittest.TestCase):
             (
                 "applications",
                 application_id,
-                "application_status = 'Approved'",
+                "application_status_id = "
+                "(SELECT id FROM application_statuses "
+                "WHERE name = 'Approved')",
             ),
         ):
             with self.subTest(table=table):
