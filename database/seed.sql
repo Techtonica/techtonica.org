@@ -53,8 +53,8 @@ VALUES
         (SELECT id FROM users WHERE email = 'john.smith@example.com'),
         (SELECT id FROM cohorts WHERE name = 'Demo Cohort'),
         '2025-01-12 00:00:00',
-        'Eligible',
-        'Pending',
+        2,
+        1
         NULL,
         'Reference Submitted',
         75,
