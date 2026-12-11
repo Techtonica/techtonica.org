@@ -46,7 +46,7 @@ before inserting applications. `application_status_history.old_status_id` and
 `new_status_id` reference `application_statuses` and record application
 outcome changes only. Renaming a lookup `name` does not change its ID or the
 referencing rows.
-Pending action is either `admin`, `applicant`, or `NULL`.
+Pending action is either `admin`, `applicant`.
 
 `applications.current_stage_id` stores the ID of the workflow step the
 applicant is currently at or awaiting, not the last completed step or a record
