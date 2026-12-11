@@ -83,9 +83,6 @@ installation. For example:
 ```sh
 # macOS with Homebrew
 brew services start mysql
-
-# Linux with systemd
-sudo systemctl start mysql
 ```
 
 Once the server is running, from the repository root create a local development
@@ -113,8 +110,19 @@ receive only `schema.sql` and `reference_data.sql`, in that order.
 
 ## Verify sample counts
 
-On a fresh local database after loading the schema and seed, these queries
-should return the following results:
+After loading the schema, reference data, and seed, connect to the local
+development database from a terminal:
+
+```sh
+mysql techtonica_dev
+```
+
+If your local MySQL setup requires a username and password, use
+`mysql -u USER -p techtonica_dev` and enter your password when prompted. Once
+connected, the prompt changes to `mysql>`. Enter the SQL queries below there;
+type `exit` to leave the MySQL client.
+
+On a fresh local database, these queries should return the following results:
 
 ```sql
 SELECT COUNT(*) AS total_users FROM users;
