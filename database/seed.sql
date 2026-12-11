@@ -38,7 +38,7 @@ VALUES
         2,
         1
         NULL,
-        'Financial Conversation',
+        9,
         90,
         55,
         85.00,
