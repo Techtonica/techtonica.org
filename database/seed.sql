@@ -206,14 +206,14 @@ WHERE cohorts.name = 'Demo Cohort'
 
 INSERT INTO application_status_history (
     application_id,
-    old_status,
-    new_status,
+    old_status_id,
+    new_status_id,
     changed_by_user_id
 )
 SELECT
     applications.id,
     NULL,
-    applications.application_status,
+    applications.application_status_id,
     users.id
 FROM applications
 JOIN users AS applicants
