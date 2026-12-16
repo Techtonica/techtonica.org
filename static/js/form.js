@@ -341,7 +341,7 @@ async function validateAndSubmit(elementId, nextUrl, clear = false) {
         throw new Error(result.error || "Could not save your email.");
       }
 
-      window.location.href = `/login?next=${encodeURIComponent(nextUrl)}`;
+    window.location.href = nextUrl;
     } catch (error) {
       alert(error.message);
     }

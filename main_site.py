@@ -49,13 +49,7 @@ except Exception:
     print("Not able to authenticate to Eventbrite.")
 
 app = Flask(__name__)
-if os.environ.get("FLASK_ENV") == "production":
-    sslify = SSLify(app)
-
-# Connect to the drive
-app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret")
-register_drive_routes(app)
-
+sslify = SSLify(app)
 
 # Connect to the drive
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret")
@@ -175,12 +169,13 @@ def render_openings_page():
 #     """
 #     return render_template("tapm.html")
 
-# @app.route("/openings/ta/")
-# def render_ta_page():
-#     """
-#     Renders the TA page from jinja2 template
-#     """
-#     return render_template("ta.html")
+
+@app.route("/openings/ta/")
+def render_ta_page():
+    """
+    Renders the TA page from jinja2 template
+    """
+    return render_template("ta.html")
 
 
 # @app.route("/openings/partnershipsmanager/")
@@ -287,17 +282,21 @@ def app_form():
         email = request.form.get("email")
 
         if not email:
-            return jsonify({
-                "success": False,
-                "error": "Email is required.",
-            }), 400
+            return (
+                jsonify(
+                    {
+                        "success": False,
+                        "error": "Email is required.",
+                    }
+                ),
+                400,
+            )
 
         session["user_email"] = email.strip().lower()
-        session.pop("applicant_authenticated", None)
-
         return jsonify({"success": True})
 
     return render_template("app/form.html")
+
 
 @app.route("/app-additional", methods=["GET", "POST"])
 def app_additional():
@@ -518,29 +517,34 @@ def send_posting():
         {"message": "Data received successfully", "received_data": data}
     )
 
+
 @app.route("/upload-household-files", methods=["POST"])
 def upload_household_files():
-    if not session.get("applicant_authenticated"):
-        return jsonify({
-            "success": False,
-            "error": "Applicant authentication required.",
-        }), 401
-
     user_email = session.get("user_email")
 
     if not user_email:
-        return jsonify({
-            "success": False,
-            "error": "Applicant email is missing. Please log in again.",
-        }), 401
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Applicant email is missing. Please restart the application.",
+                }
+            ),
+            401,
+        )
 
     credentials = load_drive_credentials()
 
     if not credentials:
-        return jsonify({
-            "success": False,
-            "error": "Google Drive storage is not connected.",
-        }), 503
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Google Drive storage is not connected.",
+                }
+            ),
+            503,
+        )
 
     folder_ids = initialize_drive_folders(credentials)
 
@@ -548,14 +552,14 @@ def upload_household_files():
         credentials, user_email, folder_ids["temp"]
     )
 
-    file_fields = [
-        "income-verification-docs",
-        "net-worth-docs",
-    ]
+    file_fields = {
+        "income-verification-docs": "Income",
+        "net-worth-docs": "NetWorth",
+    }
 
     failed_files = []
 
-    for field_name in file_fields:
+    for field_name, prefix in file_fields.items():
         for uploaded_file in request.files.getlist(field_name):
             if not uploaded_file.filename:
                 continue
@@ -564,40 +568,56 @@ def upload_household_files():
                 credentials,
                 folder_id,
                 uploaded_file,
+                f"{prefix}_{user_email}_{uploaded_file.filename}",
             )
 
-            if not result:
-                failed_files.append(uploaded_file.filename)
+            if not result["success"]:
+                failed_files.append({
+                    "filename": uploaded_file.filename,
+                    "error": result["error"],
+                })
 
     if failed_files:
-        return jsonify({
-            "success": False,
-            "error": f"Failed to upload: {', '.join(failed_files)}",
-        }), 500
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "failed_files": failed_files,
+                }
+            ),
+            400,
+        )
 
     return jsonify({"success": True})
 
+
 @app.route("/upload-additional-files", methods=["POST"])
 def upload_additional_files():
-    if not session.get("applicant_authenticated"):
-        return jsonify({
-            "success": False,
-            "error": "Applicant authentication required.",
-        }), 401
-
     user_email = session.get("user_email")
+
     if not user_email:
-        return jsonify({
-            "success": False,
-            "error": "Applicant email is missing. Please log in again.",
-        }), 401
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Applicant email is missing. Please restart the application.",
+                }
+            ),
+            401,
+        )
+
     credentials = load_drive_credentials()
 
     if not credentials:
-        return jsonify({
-            "success": False,
-            "error": "Google Drive storage is not connected.",
-        }), 503
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Google Drive storage is not connected.",
+                }
+            ),
+            503,
+        )
 
     folder_ids = initialize_drive_folders(credentials)
 
@@ -612,45 +632,68 @@ def upload_additional_files():
     if typing_file and typing_file.filename:
         typing_new_name = f"TypingTest_{user_email}_{typing_file.filename}"
         result = upload(credentials, folder_id, typing_file, typing_new_name)
-        if not result:
-            failed_files.append(typing_file.filename)
+
+        if not result["success"]:
+            failed_files.append(
+                {
+                    "filename": typing_file.filename,
+                    "error": result["error"],
+                }
+            )
 
     if fcc_file and fcc_file.filename:
         fcc_new_name = f"FCC_{user_email}_{fcc_file.filename}"
         result = upload(credentials, folder_id, fcc_file, fcc_new_name)
-        if not result:
-            failed_files.append(fcc_file.filename)
+
+        if not result["success"]:
+            failed_files.append(
+                {
+                    "filename": fcc_file.filename,
+                    "error": result["error"],
+                }
+            )
 
     if failed_files:
-        return jsonify({
-            "success": False,
-            "error": f"Failed to upload: {', '.join(failed_files)}",
-        }), 500
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "failed_files": failed_files,
+                }
+            ),
+            400,
+        )
 
     return jsonify({"success": True})
 
 
 @app.route("/submit-application", methods=["POST"])
 def submit_application():
-    if not session.get("applicant_authenticated"):
-        return jsonify({
-            "success": False,
-            "error": "Applicant authentication required.",
-        }), 401
-
     user_email = session.get("user_email")
+
     if not user_email:
-        return jsonify({
-            "success": False,
-            "error": "Applicant email is missing. Please log in again.",
-        }), 401
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Applicant email is missing. Please restart the application.",
+                }
+            ),
+            401,
+        )
+
     credentials = load_drive_credentials()
 
     if not credentials:
-        return jsonify({
-            "success": False,
-            "error": "Google Drive storage is not connected.",
-        }), 503
+        return (
+            jsonify(
+                {
+                    "success": False,
+                    "error": "Google Drive storage is not connected.",
+                }
+            ),
+            503,
+        )
 
     folder_ids = initialize_drive_folders(credentials)
 
@@ -660,103 +703,6 @@ def submit_application():
         folder_ids["temp"],
         folder_ids["permanent"],
     )
-
-    return jsonify({
-        "success": True,
-        "moved_count": len(moved_files),
-    })
-
-
-
-@app.route("/upload-household-files", methods=["POST"])
-def upload_household_files():
-    credentials = session["credentials"]
-    user_email = request.form.get("user_email")
-
-    folder_id = get_or_create_user_folder(
-        credentials, user_email, GOOGLE_DRIVE_FOLDER_TEMP_ID
-    )
-
-    income_files = request.files.getlist("income-verification-docs")
-    networth_files = request.files.getlist("net-worth-docs")
-
-    for idx, file in enumerate(income_files):
-        if file and file.filename:
-            upload(
-                credentials,
-                folder_id,
-                file,
-                f"Income_{user_email}_{idx}_{file.filename}",
-            )
-
-    for idx, file in enumerate(networth_files):
-        if file and file.filename:
-            upload(
-                credentials,
-                folder_id,
-                file,
-                f"NetWorth_{user_email}_{idx}_{file.filename}",
-            )
-
-    return jsonify({"success": True})
-
-
-@app.route("/upload-additional-files", methods=["POST"])
-def upload_additional_files():
-    if "credentials" not in session:
-        return (
-            jsonify(
-                {"success": False, "error": "Missing Google Drive credentials"}
-            ),
-            401,
-        )
-
-    credentials = session["credentials"]
-    user_email = request.form.get("user_email")
-
-    if not user_email:
-        return (
-            jsonify({"success": False, "error": "User email not found"}),
-            400,
-        )
-
-    folder_id = get_or_create_user_folder(
-        credentials, user_email, GOOGLE_DRIVE_FOLDER_TEMP_ID
-    )
-
-    typing_file = request.files.get("typing-test-screenshot")
-    fcc_file = request.files.get("FCC-screenshot")
-
-    if typing_file and typing_file.filename:
-        typing_new_name = f"TypingTest_{user_email}_{typing_file.filename}"
-        upload(credentials, folder_id, typing_file, typing_new_name)
-
-    if fcc_file and fcc_file.filename:
-        fcc_new_name = f"FCC_{user_email}_{fcc_file.filename}"
-        upload(credentials, folder_id, fcc_file, fcc_new_name)
-
-    return jsonify({"success": True})
-
-
-@app.route("/submit-application", methods=["POST"])
-def submit_application():
-    if "credentials" not in session:
-        return (
-            jsonify(
-                {"success": False, "error": "Missing Google Drive credentials"}
-            ),
-            401,
-        )
-    credentials = session["credentials"]
-    user_email = request.form.get("user_email")
-
-    if not user_email:
-        return (
-            jsonify({"success": False, "error": "User email not found"}),
-            400,
-        )
-
-    moved_files = move_user_files_to_permanent(credentials, user_email)
 
     return jsonify(
         {
@@ -768,4 +714,4 @@ def submit_application():
 
 if __name__ == "__main__":
     app.debug = False
-    app.run(host='127.0.0.1', port=9999)
+    # app.run(host='0.0.0.0', port=9999)
